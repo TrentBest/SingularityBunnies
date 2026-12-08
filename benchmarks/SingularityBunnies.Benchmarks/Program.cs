@@ -16,7 +16,7 @@ internal static class Program
 
         foreach (int size in sizes)
         {
-            var population = new RabbitPopulation(size, 0xBunnyUL);
+            var population = new RabbitPopulation(size, 0xBADD1EUL);
             for (int i = 0; i < size; i++) population.AddRabbit(i * 0.01, 0);
 
             population.Advance(warmupTicks);
