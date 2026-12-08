@@ -14,6 +14,8 @@ public sealed class RabbitPopulation
     private readonly double[] _x;
     private readonly double[] _y;
     private readonly float[] _energy;
+    private readonly double[] _birthX;
+    private readonly double[] _birthY;
     private readonly int _reproductionInterval;
     private readonly int _maximumAgeTicks;
     private long _nextId = 1;
@@ -34,6 +36,8 @@ public sealed class RabbitPopulation
         _x = new double[capacity];
         _y = new double[capacity];
         _energy = new float[capacity];
+        _birthX = new double[capacity];
+        _birthY = new double[capacity];
     }
 
     public int Capacity { get; }
@@ -79,9 +83,11 @@ public sealed class RabbitPopulation
 
         for (int i = 0; i < startingCount; i++)
         {
+            // Check before incrementing so int.MaxValue age limits cannot overflow.
+            if (_ages[i] >= _maximumAgeTicks - 1) continue;
             int age = _ages[i] + 1;
             float energy = _energy[i] - 0.0005f;
-            if (age >= _maximumAgeTicks || energy <= 0f) continue;
+            if (energy <= 0f) continue;
 
             uint random = Mix(Seed, _tick, _ids[i]);
             double angle = (random / (double)uint.MaxValue) * (Math.PI * 2.0);
@@ -96,14 +102,17 @@ public sealed class RabbitPopulation
             write++;
 
             if (_reproductionInterval > 0 && age % _reproductionInterval == 0 && energy > 0.5f)
+            {
+                _birthX[births] = _x[i];
+                _birthY[births] = _y[i];
                 births++;
+            }
         }
 
         Count = write;
-        int available = Capacity - Count;
-        int actualBirths = Math.Min(births, available);
+        int actualBirths = Math.Min(births, Capacity - Count);
         for (int i = 0; i < actualBirths; i++)
-            AddRabbit(_x[i % Math.Max(1, Count)], _y[i % Math.Max(1, Count)]);
+            AddRabbit(_birthX[i], _birthY[i]);
     }
 
     private static uint Mix(ulong seed, long tick, long id)
