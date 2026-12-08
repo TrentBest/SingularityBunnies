@@ -1,0 +1,24 @@
+name: build-and-test
+
+on:
+  push:
+    branches: [development, master]
+  pull_request:
+    branches: [development, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Test simulation core
+        run: dotnet test tests/SingularityBunnies.Core.Tests/SingularityBunnies.Core.Tests.csproj --configuration Release
+      - name: Build benchmark harness
+        run: dotnet build benchmarks/SingularityBunnies.Benchmarks/SingularityBunnies.Benchmarks.csproj --configuration Release
