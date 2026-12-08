@@ -41,6 +41,21 @@ public sealed class RabbitPopulationTests
     }
 
     [Test]
+    public void NewbornStartsAtItsParentsPosition()
+    {
+        var population = new RabbitPopulation(2, 7, reproductionIntervalTicks: 2);
+        population.AddRabbit(5, 7);
+
+        population.Advance(2);
+
+        var snapshot = population.CaptureSnapshot();
+        Assert.That(snapshot, Has.Length.EqualTo(2));
+        Assert.That(snapshot[1].X, Is.EqualTo(snapshot[0].X));
+        Assert.That(snapshot[1].Y, Is.EqualTo(snapshot[0].Y));
+        Assert.That(snapshot[1].AgeTicks, Is.Zero);
+    }
+
+    [Test]
     public void MaximumAgeRemovesRabbits()
     {
         var population = new RabbitPopulation(10, 9, maximumAgeTicks: 3);
