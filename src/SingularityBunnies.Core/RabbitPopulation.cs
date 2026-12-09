@@ -241,7 +241,7 @@ public sealed class RabbitPopulation
                 _y[i] += Math.Sin(angle) * Scenario.MovementDistancePerTick;
             }
 
-            if (resting) _totalRestingRabbitTicks++;
+            if (wasResting) _totalRestingRabbitTicks++;
             else _totalWanderingRabbitTicks++;
 
             _ids[write] = _ids[i];
