@@ -169,7 +169,7 @@ public sealed class RabbitPopulation
 
         for (int i = 0; i < startingCount; i++)
         {
-            if (_ages[i] >= Scenario.MaximumAgeTicks - 1)
+            if (_ages[i] >= Scenario.MaximumAgeTicks)
             {
                 _ageDeaths++;
                 continue;
