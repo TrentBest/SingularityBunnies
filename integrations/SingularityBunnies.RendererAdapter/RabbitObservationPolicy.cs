@@ -90,4 +90,8 @@ public readonly record struct RabbitObservation(
     RabbitSnapshot Rabbit,
     double Distance,
     EventHorizon Horizon,
-    RendererRepresentation Representation);
+    RendererRepresentation Representation)
+{
+    /// <summary>Gets the Renderer policy's preferred evaluation frequency for this horizon.</summary>
+    public double PreferredUpdatesPerSecond => Horizon.UpdatesPerSecond;
+}
