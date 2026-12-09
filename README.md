@@ -10,21 +10,23 @@ This repository owns simulation behavior. It does not own the rendering engine, 
 
 ## Current implementation
 
-The first vertical slice is in place:
+The current headless vertical slice provides:
 
 - A fixed-capacity, data-oriented population core using parallel arrays rather than one heap object per rabbit.
-- Stable monotonically assigned rabbit IDs.
+- A validated, immutable `PopulationScenario` that makes capacity, seed, reproduction cadence, maximum age, initial energy, energy drain, reproduction threshold, and movement distance explicit inputs.
+- Stable monotonically assigned rabbit IDs and finite-coordinate validation.
 - Fixed-tick advancement with deterministic movement derived from the explicit seed, tick, and rabbit ID.
-- Basic lifecycle rules: energy drain, maximum age, optional interval-based reproduction, and capacity limits.
-- Snapshot capture for observation outside the update hot path.
-- NUnit tests for capacity, deterministic replay, reproduction, age-based removal, and argument validation.
+- Basic lifecycle rules: configurable energy drain, maximum age, optional interval-based reproduction, and capacity limits.
+- Parent-relative newborn positioning, age-zero newborns, and cumulative birth accounting.
+- Immutable per-rabbit snapshots plus aggregate population telemetry: count, capacity, births, deaths by cause, mean age, and energy range/mean.
+- NUnit tests for capacity, deterministic replay, reproduction, parent-relative birth placement, age/energy mortality, scenario validation, and telemetry.
 - A dependency-free console benchmark with 100, 1,000, 10,000, and 100,000 rabbit checkpoints.
 
-This is deliberately a first simulation slice, not yet a complete ecology model. Habitat resources, richer behavior, spatial interactions, predator/prey relationships, persistence, and visual presentation remain future work.
+This is still an initial ecology model, not a complete ecosystem. Habitat resources, food availability, needs beyond energy, richer behavior, spatial interactions, predator/prey relationships, inheritance, persistence, and visual presentation remain future work.
 
 ## Design boundaries
 
-- **Simulation owns:** rabbit identity and state, population lifecycle, behavior rules, habitat interactions, deterministic time advancement, and simulation telemetry.
+- **Simulation owns:** rabbit identity and state, population lifecycle, behavior rules, habitat interactions, deterministic time advancement, simulation telemetry, and scenario semantics.
 - **Renderer / Visualize own:** presentation, rendering primitives, visualization tooling, and their respective GPU boundaries.
 - **StoryBuilder owns:** experience composition, visitor journey, world lore, and narrative framing. It must distinguish implemented simulation facts from proposed or fictional exhibit elements.
 - **Workshop host owns:** application hosting and integration. The simulation core remains independently testable and headless.
@@ -33,9 +35,9 @@ This is deliberately a first simulation slice, not yet a complete ecology model.
 
 1. Prefer compact, data-oriented representations when they improve measured population throughput or memory use.
 2. Keep deterministic simulation rules separable from wall-clock pacing and presentation.
-3. Make random inputs reproducible through explicit seeds.
+3. Make all behavior-affecting scenario inputs explicit and reproducible.
 4. Measure before introducing spatial indexes, complex behavior graphs, or per-agent infrastructure.
-5. Use FSM ecosystem packages only where their actual contracts add clear domain value; do not create a heavyweight FSM instance per rabbit by default.
+5. Keep the core dependency-light. FSM_API or other Workshop packages should be introduced only when their verified contracts provide clear domain value; no heavyweight FSM instance is created per rabbit by default.
 6. Keep documentation honest: planned capabilities are not described as implemented capabilities.
 
 ## Build, test, and benchmark
@@ -43,7 +45,7 @@ This is deliberately a first simulation slice, not yet a complete ecology model.
 Requires the .NET 8 SDK.
 
 ```bash
-dotnet test tests/SingularityBunnies.Core.Tests/SingularityBunnies.Core.Tests.csproj
+dotnet test tests/SingularityBunnies.Core.Tests/SingularityBunnies.Core.Tests.csproj --configuration Release
 dotnet run -c Release --project benchmarks/SingularityBunnies.Benchmarks/SingularityBunnies.Benchmarks.csproj
 ```
 
@@ -53,7 +55,7 @@ Pass explicit population sizes to the benchmark to run a custom set:
 dotnet run -c Release --project benchmarks/SingularityBunnies.Benchmarks/SingularityBunnies.Benchmarks.csproj -- 1000 5000 25000
 ```
 
-Benchmark output includes runtime, OS, processor count, elapsed time, and simulated ticks per second. Results are meaningful only when recorded with the machine, runtime, build configuration, and workload context.
+Benchmark output includes runtime, OS, processor count, elapsed time, and simulated ticks per second. Results are meaningful only when recorded with the machine, runtime, build configuration, and workload context. No measured performance claim is made until a run is captured and reviewed.
 
 ## Scale is a test target, not a claim
 
@@ -61,10 +63,10 @@ The initial benchmark ladder is 100, 1,000, 10,000, and 100,000 rabbits. These a
 
 ## Roadmap
 
-1. Validate the first core slice with CI and local execution.
-2. Add explicit scenario configuration and richer rabbit behavior without compromising reproducibility.
-3. Introduce habitat resources and interaction rules, with tests that define their semantics.
-4. Measure memory, allocation rate, and throughput before choosing spatial partitioning or more elaborate agent structures.
+1. Restore an executing CI validation path and verify the current core slice.
+2. Add habitat resources, food availability, and explicit needs/behavior rules with deterministic tests.
+3. Add inheritance and richer population controls while preserving stable identity and reproducibility.
+4. Measure latency distribution, memory, and allocations before choosing spatial partitioning or more elaborate agent structures.
 5. Coordinate a StoryBuilder exhibit whose interactions expose real simulation state and whose narrative is clearly separated from implemented facts.
 
 See [the implementation and scale issue](https://github.com/TrentBest/SingularityBunnies/issues/1) for the work plan.
