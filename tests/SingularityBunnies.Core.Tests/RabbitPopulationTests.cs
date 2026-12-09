@@ -123,4 +123,42 @@ public sealed class RabbitPopulationTests
         var population = new RabbitPopulation(1, 1);
         Assert.Throws<ArgumentOutOfRangeException>(() => population.Advance(-1));
     }
+
+    [Test]
+    public void RabbitIdsRemainMonotonicAndAreNotReusedAfterDeaths()
+    {
+        var scenario = new PopulationScenario(capacity: 2, seed: 13, energyDrainPerTick: 1f);
+        var population = new RabbitPopulation(scenario);
+        Assert.That(population.AddRabbit(), Is.True);
+        Assert.That(population.CaptureSnapshot()[0].Id, Is.EqualTo(1));
+
+        population.Advance();
+        Assert.That(population.Count, Is.Zero);
+
+        Assert.That(population.AddRabbit(), Is.True);
+        Assert.That(population.CaptureSnapshot()[0].Id, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void NewbornIdsIncreaseMonotonicallyAcrossTicks()
+    {
+        var scenario = new PopulationScenario(
+            capacity: 8,
+            seed: 14,
+            reproductionIntervalTicks: 1,
+            energyDrainPerTick: 0f,
+            minimumReproductionEnergy: 0f);
+        var population = new RabbitPopulation(scenario);
+        population.AddRabbit();
+
+        population.Advance(2);
+
+        var snapshot = population.CaptureSnapshot();
+        Assert.That(snapshot, Has.Length.EqualTo(4));
+        Assert.That(snapshot[0].Id, Is.EqualTo(1));
+        Assert.That(snapshot[1].Id, Is.EqualTo(2));
+        Assert.That(snapshot[2].Id, Is.EqualTo(3));
+        Assert.That(snapshot[3].Id, Is.EqualTo(4));
+    }
+
 }
