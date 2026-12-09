@@ -17,7 +17,7 @@ The current headless vertical slice provides:
 - Stable monotonically assigned rabbit IDs and finite-coordinate validation.
 - Fixed-tick advancement with deterministic movement derived from the explicit seed, tick, and rabbit ID.
 - Energy-driven self-behavior: rabbits wander while active, rest when energy falls to a configured threshold, recover in place, and resume wandering after crossing a separate recovery threshold. The two thresholds provide hysteresis and avoid rapid state-flipping.
-- Basic lifecycle rules: configurable energy drain, maximum age, optional interval-based reproduction, and capacity limits.
+- Basic lifecycle rules: configurable energy drain, maximum age, optional interval-based reproduction during active wandering ticks (not while resting or on the recovery transition tick), and capacity limits.
 - Parent-relative newborn positioning, age-zero newborns, and cumulative birth accounting.
 - Immutable per-rabbit snapshots including current behavior (`Wandering` or `Resting`), plus aggregate population telemetry: count, capacity, births, deaths by cause, resting count, mean age, and energy range/mean.
 - NUnit tests for capacity, deterministic replay, reproduction, parent-relative birth placement, energy-driven resting/recovery, age/energy mortality, stable non-reused monotonic IDs, scenario validation, and telemetry.
