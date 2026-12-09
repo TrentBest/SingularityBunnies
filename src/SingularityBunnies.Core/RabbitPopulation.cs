@@ -252,7 +252,9 @@ public sealed class RabbitPopulation
             _resting[write] = resting ? (byte)1 : (byte)0;
             write++;
 
-            if (!resting && Scenario.ReproductionIntervalTicks > 0 &&
+            // Reproduction is an activity performed during a wandering tick; a rabbit that
+            // finishes recovering this tick only becomes eligible on its next active tick.
+            if (!wasResting && !resting && Scenario.ReproductionIntervalTicks > 0 &&
                 age % Scenario.ReproductionIntervalTicks == 0 &&
                 energy >= Scenario.MinimumReproductionEnergy)
             {
