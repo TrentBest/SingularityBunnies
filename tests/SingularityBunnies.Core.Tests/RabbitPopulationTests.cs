@@ -20,8 +20,15 @@ public sealed class RabbitPopulationTests
     [Test]
     public void SameSeedAndInputsProduceSameState()
     {
-        var first = new RabbitPopulation(100, 1234);
-        var second = new RabbitPopulation(100, 1234);
+        var scenario = new PopulationScenario(
+            capacity: 100,
+            seed: 1234,
+            energyDrainPerTick: 0.01f,
+            restThreshold: 0.5f,
+            resumeEnergy: 0.75f,
+            restRecoveryPerTick: 0.025f);
+        var first = new RabbitPopulation(scenario);
+        var second = new RabbitPopulation(scenario);
         for (int i = 0; i < 20; i++) { first.AddRabbit(i, -i); second.AddRabbit(i, -i); }
 
         first.Advance(250);
