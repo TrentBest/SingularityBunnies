@@ -160,6 +160,29 @@ public sealed class RabbitPopulationTests
     }
 
     [Test]
+    public void RecoveryTickDoesNotPerformWanderingOnlyReproduction()
+    {
+        var scenario = new PopulationScenario(
+            capacity: 4,
+            seed: 23,
+            reproductionIntervalTicks: 2,
+            energyDrainPerTick: 0.5f,
+            restThreshold: 0.5f,
+            resumeEnergy: 0.75f,
+            restRecoveryPerTick: 0.25f);
+        var population = new RabbitPopulation(scenario);
+        population.AddRabbit();
+
+        population.Advance(2);
+
+        var snapshot = population.CaptureSnapshot();
+        Assert.That(snapshot, Has.Length.EqualTo(1));
+        Assert.That(snapshot[0].AgeTicks, Is.EqualTo(2));
+        Assert.That(snapshot[0].Behavior, Is.EqualTo(RabbitBehavior.Wandering));
+        Assert.That(population.CaptureStatistics().TotalBirths, Is.Zero);
+    }
+
+    [Test]
     public void DefaultRestingThresholdsScaleWithInitialEnergy()
     {
         var scenario = new PopulationScenario(capacity: 1, seed: 22, initialEnergy: 0.1f);
