@@ -58,6 +58,10 @@ dotnet run -c Release --project benchmarks/SingularityBunnies.Benchmarks/Singula
 
 The benchmark performs warmup ticks, then records one sample per measured tick using a repeatable workload that exercises wandering, resting, and recovery. Its CSV output includes final resting population, cumulative wandering/resting rabbit-ticks, births, and deaths alongside timing and memory telemetry. Percentiles include timer and loop overhead and should be interpreted comparatively, not as isolated kernel instruction timings. Managed allocation delta covers the measured update loop; process working set is whole-process memory, not a per-rabbit measurement. Record the machine, runtime, build configuration, and workload alongside any published result. No measured performance claim is made until a run is captured and reviewed.
 
+## Observer-relative computation
+
+The next performance direction is to make computational detail follow the player. SingularityBunnies will remain authoritative for every rabbit and population-level consequence; the existing Renderer Event Horizon contracts will select observer-relative computational detail, while Visualize handles image production when its implementation contract is ready. A separate adapter will keep Renderer dependencies out of the headless simulation core. Spatial indexing, coarse peripheral updates, promotion catch-up, and local high-fidelity work are planned—not yet implemented. See [Observer-relative population computation](docs/OBSERVER_COMPUTATION.md) for the correctness contract and implementation sequence.
+
 ## Scale is a test target, not a claim
 
 The initial benchmark ladder is 100, 1,000, 10,000, and 100,000 rabbits. These are targets to validate with repeatable scenarios and recorded hardware/runtime context—not performance promises.
