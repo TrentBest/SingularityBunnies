@@ -13,13 +13,14 @@ This repository owns simulation behavior. It does not own the rendering engine, 
 The current headless vertical slice provides:
 
 - A fixed-capacity, data-oriented population core using parallel arrays rather than one heap object per rabbit.
-- A validated, immutable `PopulationScenario` that makes capacity, seed, reproduction cadence, maximum age, initial energy, energy drain, reproduction threshold, and movement distance explicit inputs.
+- A validated, immutable `PopulationScenario` that makes capacity, seed, reproduction cadence, maximum age, initial energy, energy drain, reproduction threshold, movement distance, resting threshold, recovery rate, and resume threshold explicit inputs.
 - Stable monotonically assigned rabbit IDs and finite-coordinate validation.
 - Fixed-tick advancement with deterministic movement derived from the explicit seed, tick, and rabbit ID.
+- Energy-driven self-behavior: rabbits wander while active, rest when energy falls to a configured threshold, recover in place, and resume wandering after crossing a separate recovery threshold. The two thresholds provide hysteresis and avoid rapid state-flipping.
 - Basic lifecycle rules: configurable energy drain, maximum age, optional interval-based reproduction, and capacity limits.
 - Parent-relative newborn positioning, age-zero newborns, and cumulative birth accounting.
-- Immutable per-rabbit snapshots plus aggregate population telemetry: count, capacity, births, deaths by cause, mean age, and energy range/mean.
-- NUnit tests for capacity, deterministic replay, reproduction, parent-relative birth placement, age/energy mortality, stable non-reused monotonic IDs, scenario validation, and telemetry.
+- Immutable per-rabbit snapshots including current behavior (`Wandering` or `Resting`), plus aggregate population telemetry: count, capacity, births, deaths by cause, resting count, mean age, and energy range/mean.
+- NUnit tests for capacity, deterministic replay, reproduction, parent-relative birth placement, energy-driven resting/recovery, age/energy mortality, stable non-reused monotonic IDs, scenario validation, and telemetry.
 - A dependency-free console benchmark with 100, 1,000, 10,000, and 100,000 rabbit checkpoints. It reports throughput, per-tick p50/p95/p99 latency, managed allocation delta, process working set, and final population count.
 
 This is still an initial ecology model, not a complete ecosystem. Habitat resources, food availability, needs beyond energy, richer behavior, spatial interactions, predator/prey relationships, inheritance, persistence, and visual presentation remain future work.
@@ -55,7 +56,7 @@ Pass explicit population sizes to the benchmark to run a custom set:
 dotnet run -c Release --project benchmarks/SingularityBunnies.Benchmarks/SingularityBunnies.Benchmarks.csproj -- 1000 5000 25000
 ```
 
-The benchmark performs warmup ticks, then records one sample per measured tick. Percentiles include timer and loop overhead and should be interpreted comparatively, not as isolated kernel instruction timings. Managed allocation delta covers the measured update loop; process working set is whole-process memory, not a per-rabbit measurement. Record the machine, runtime, build configuration, and workload alongside any published result. No measured performance claim is made until a run is captured and reviewed.
+The benchmark performs warmup ticks, then records one sample per measured tick using a repeatable workload that exercises wandering, resting, and recovery. Its CSV output includes final resting population, births, and deaths alongside timing and memory telemetry. Percentiles include timer and loop overhead and should be interpreted comparatively, not as isolated kernel instruction timings. Managed allocation delta covers the measured update loop; process working set is whole-process memory, not a per-rabbit measurement. Record the machine, runtime, build configuration, and workload alongside any published result. No measured performance claim is made until a run is captured and reviewed.
 
 ## Scale is a test target, not a claim
 
@@ -64,7 +65,7 @@ The initial benchmark ladder is 100, 1,000, 10,000, and 100,000 rabbits. These a
 ## Roadmap
 
 1. Restore an executing CI validation path and verify the current core slice.
-2. Add habitat resources, food availability, and explicit needs/behavior rules with deterministic tests.
+2. Add habitat resources, food availability, and additional needs beyond the current energy/rest cycle.
 3. Add inheritance and richer population controls while preserving stable identity and reproducibility.
 4. Validate benchmark methodology and record repeatable baseline results before choosing spatial partitioning or more elaborate agent structures.
 5. Coordinate a StoryBuilder exhibit whose interactions expose real simulation state and whose narrative is clearly separated from implemented facts.
