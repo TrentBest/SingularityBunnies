@@ -151,6 +151,15 @@ public sealed class RabbitPopulationTests
     }
 
     [Test]
+    public void DefaultRestingThresholdsScaleWithInitialEnergy()
+    {
+        var scenario = new PopulationScenario(capacity: 1, seed: 22, initialEnergy: 0.1f);
+
+        Assert.That(scenario.RestThreshold, Is.EqualTo(0.02f).Within(0.000001f));
+        Assert.That(scenario.ResumeEnergy, Is.EqualTo(0.06f).Within(0.000001f));
+    }
+
+    [Test]
     public void ScenarioRejectsInvalidRestingThresholds()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, restThreshold: 1f));
