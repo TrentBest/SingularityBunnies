@@ -57,22 +57,31 @@ public sealed class RabbitObservationPolicy
             throw new ArgumentOutOfRangeException(nameof(observerX));
         if (!double.IsFinite(observerY))
             throw new ArgumentOutOfRangeException(nameof(observerY));
-
-        double dx = rabbit.X - observerX;
-        double dy = rabbit.Y - observerY;
-        double distance = Math.Sqrt((dx * dx) + (dy * dy));
-        EventHorizon horizon = ObserverDistance.Select(distance, _horizons);
-        return new RabbitObservation(rabbit, distance, horizon, _representations[horizon]);
+        return Select(rabbit, observerX, observerY);
     }
 
     /// <summary>Creates an observation batch from a simulation snapshot; allocation occurs outside the simulation hot path.</summary>
     public RabbitObservation[] Capture(RabbitSnapshot[] rabbits, double observerX, double observerY)
     {
         ArgumentNullException.ThrowIfNull(rabbits);
+        if (!double.IsFinite(observerX))
+            throw new ArgumentOutOfRangeException(nameof(observerX));
+        if (!double.IsFinite(observerY))
+            throw new ArgumentOutOfRangeException(nameof(observerY));
+
         var observations = new RabbitObservation[rabbits.Length];
         for (int i = 0; i < rabbits.Length; i++)
-            observations[i] = Observe(rabbits[i], observerX, observerY);
+            observations[i] = Select(rabbits[i], observerX, observerY);
         return observations;
+    }
+
+    private RabbitObservation Select(in RabbitSnapshot rabbit, double observerX, double observerY)
+    {
+        double dx = rabbit.X - observerX;
+        double dy = rabbit.Y - observerY;
+        double distance = Math.Sqrt((dx * dx) + (dy * dy));
+        EventHorizon horizon = ObserverDistance.Select(distance, _horizons);
+        return new RabbitObservation(rabbit, distance, horizon, _representations[horizon]);
     }
 }
 
