@@ -20,7 +20,7 @@ The current headless vertical slice provides:
 - Parent-relative newborn positioning, age-zero newborns, and cumulative birth accounting.
 - Immutable per-rabbit snapshots plus aggregate population telemetry: count, capacity, births, deaths by cause, mean age, and energy range/mean.
 - NUnit tests for capacity, deterministic replay, reproduction, parent-relative birth placement, age/energy mortality, scenario validation, and telemetry.
-- A dependency-free console benchmark with 100, 1,000, 10,000, and 100,000 rabbit checkpoints.
+- A dependency-free console benchmark with 100, 1,000, 10,000, and 100,000 rabbit checkpoints. It reports throughput, per-tick p50/p95/p99 latency, managed allocation delta, process working set, and final population count.
 
 This is still an initial ecology model, not a complete ecosystem. Habitat resources, food availability, needs beyond energy, richer behavior, spatial interactions, predator/prey relationships, inheritance, persistence, and visual presentation remain future work.
 
@@ -35,7 +35,7 @@ This is still an initial ecology model, not a complete ecosystem. Habitat resour
 
 1. Prefer compact, data-oriented representations when they improve measured population throughput or memory use.
 2. Keep deterministic simulation rules separable from wall-clock pacing and presentation.
-3. Make all behavior-affecting scenario inputs explicit and reproducible.
+3. Make all behavior-affecting scenario inputs explicit and reproducible. The current determinism tests establish repeatability for identical inputs on the same runtime/platform; cross-platform bit-identical floating-point movement is not claimed.
 4. Measure before introducing spatial indexes, complex behavior graphs, or per-agent infrastructure.
 5. Keep the core dependency-light. FSM_API or other Workshop packages should be introduced only when their verified contracts provide clear domain value; no heavyweight FSM instance is created per rabbit by default.
 6. Keep documentation honest: planned capabilities are not described as implemented capabilities.
@@ -55,7 +55,7 @@ Pass explicit population sizes to the benchmark to run a custom set:
 dotnet run -c Release --project benchmarks/SingularityBunnies.Benchmarks/SingularityBunnies.Benchmarks.csproj -- 1000 5000 25000
 ```
 
-Benchmark output includes runtime, OS, processor count, elapsed time, and simulated ticks per second. Results are meaningful only when recorded with the machine, runtime, build configuration, and workload context. No measured performance claim is made until a run is captured and reviewed.
+The benchmark performs warmup ticks, then records one sample per measured tick. Percentiles include timer and loop overhead and should be interpreted comparatively, not as isolated kernel instruction timings. Managed allocation delta covers the measured update loop; process working set is whole-process memory, not a per-rabbit measurement. Record the machine, runtime, build configuration, and workload alongside any published result. No measured performance claim is made until a run is captured and reviewed.
 
 ## Scale is a test target, not a claim
 
@@ -66,7 +66,7 @@ The initial benchmark ladder is 100, 1,000, 10,000, and 100,000 rabbits. These a
 1. Restore an executing CI validation path and verify the current core slice.
 2. Add habitat resources, food availability, and explicit needs/behavior rules with deterministic tests.
 3. Add inheritance and richer population controls while preserving stable identity and reproducibility.
-4. Measure latency distribution, memory, and allocations before choosing spatial partitioning or more elaborate agent structures.
+4. Validate benchmark methodology and record repeatable baseline results before choosing spatial partitioning or more elaborate agent structures.
 5. Coordinate a StoryBuilder exhibit whose interactions expose real simulation state and whose narrative is clearly separated from implemented facts.
 
 See [the implementation and scale issue](https://github.com/TrentBest/SingularityBunnies/issues/1) for the work plan.
