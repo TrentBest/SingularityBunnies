@@ -21,7 +21,7 @@ The current headless vertical slice provides:
 - Parent-relative newborn positioning, age-zero newborns, and cumulative birth accounting.
 - Immutable per-rabbit snapshots including current behavior (`Wandering` or `Resting`), plus aggregate population telemetry: count, capacity, births, deaths by cause, resting count, mean age, and energy range/mean.
 - NUnit tests for capacity, deterministic replay, reproduction, parent-relative birth placement, energy-driven resting/recovery, age/energy mortality, stable non-reused monotonic IDs, scenario validation, and telemetry.
-- A dependency-free console benchmark with 100, 1,000, 10,000, and 100,000 rabbit checkpoints. It reports throughput, per-tick p50/p95/p99 latency, managed allocation delta, process working set, and final population count.
+- A dependency-free console benchmark with 100, 1,000, 10,000, and 100,000 rabbit checkpoints. It reports throughput, per-tick p50/p95/p99 latency, managed allocation delta, process working set, final population count, resting count, births, and deaths.
 
 This is still an initial ecology model, not a complete ecosystem. Habitat resources, food availability, needs beyond energy, richer behavior, spatial interactions, predator/prey relationships, inheritance, persistence, and visual presentation remain future work.
 
