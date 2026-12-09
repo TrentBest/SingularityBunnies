@@ -47,6 +47,7 @@ Requires the .NET 8 SDK.
 
 ```bash
 dotnet test tests/SingularityBunnies.Core.Tests/SingularityBunnies.Core.Tests.csproj --configuration Release
+dotnet test tests/SingularityBunnies.RendererAdapter.Tests/SingularityBunnies.RendererAdapter.Tests.csproj --configuration Release
 dotnet run -c Release --project benchmarks/SingularityBunnies.Benchmarks/SingularityBunnies.Benchmarks.csproj
 ```
 
