@@ -159,7 +159,7 @@ public sealed class RabbitPopulation
     {
         var snapshot = new RabbitSnapshot[Count];
         for (int i = 0; i < Count; i++)
-            snapshot[i] = new RabbitSnapshot(_ids[i], _ages[i], _x[i], _y[i], _energy[i]);
+            snapshot[i] = new RabbitSnapshot(_ids[i], _ages[i], _x[i], _y[i], _energy[i], _resting[i] == 0 ? RabbitBehavior.Wandering : RabbitBehavior.Resting);
         return snapshot;
     }
 
@@ -276,4 +276,4 @@ public sealed class RabbitPopulation
 }
 
 /// <summary>Immutable observation of one rabbit at a particular simulation tick.</summary>
-public readonly record struct RabbitSnapshot(long Id, int AgeTicks, double X, double Y, float Energy);
+public readonly record struct RabbitSnapshot(long Id, int AgeTicks, double X, double Y, float Energy, RabbitBehavior Behavior);
