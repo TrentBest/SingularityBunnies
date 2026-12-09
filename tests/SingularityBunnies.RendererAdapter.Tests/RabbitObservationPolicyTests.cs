@@ -16,13 +16,15 @@ public sealed class RabbitObservationPolicyTests
                 new EventHorizon("Immediate", 5, 60),
                 new EventHorizon("Near", 25, 15),
                 new EventHorizon("Context", 100, 2),
-                new EventHorizon("Distant", 500, 0.25)
+                new EventHorizon("Distant", 500, 0.25),
+                new EventHorizon("Semantic", 2_000, 0.05)
             },
             new[]
             {
                 RendererRepresentation.Interactive,
                 RendererRepresentation.Near,
                 RendererRepresentation.Distant,
+                RendererRepresentation.Aggregate,
                 RendererRepresentation.Semantic
             });
 
@@ -44,12 +46,12 @@ public sealed class RabbitObservationPolicyTests
     public void MovingObserverPromotesAndDemotesTheSameRabbitWithoutChangingSimulationState()
     {
         var policy = CreatePolicy();
-        var rabbit = new RabbitSnapshot(7, 12, 80, 0, 0.6f, RabbitBehavior.Resting);
+        var rabbit = new RabbitSnapshot(7, 12, 300, 0, 0.6f, RabbitBehavior.Resting);
 
         RabbitObservation distant = policy.Observe(rabbit, 0, 0);
-        RabbitObservation near = policy.Observe(rabbit, 78, 0);
+        RabbitObservation near = policy.Observe(rabbit, 278, 0);
 
-        Assert.That(distant.Representation, Is.EqualTo(RendererRepresentation.Semantic));
+        Assert.That(distant.Representation, Is.EqualTo(RendererRepresentation.Aggregate));
         Assert.That(near.Representation, Is.EqualTo(RendererRepresentation.Near));
         Assert.That(near.Rabbit.Id, Is.EqualTo(distant.Rabbit.Id));
         Assert.That(near.Rabbit, Is.EqualTo(distant.Rabbit));
@@ -70,6 +72,9 @@ public sealed class RabbitObservationPolicyTests
         Assert.That(observations, Has.Length.EqualTo(2));
         Assert.That(observations[0].Representation, Is.EqualTo(RendererRepresentation.Interactive));
         Assert.That(observations[1].Representation, Is.EqualTo(RendererRepresentation.Near));
+
+        var farRabbit = new RabbitSnapshot(3, 3, 900, 0, 0.4f, RabbitBehavior.Resting);
+        Assert.That(policy.Observe(farRabbit, 0, 0).Representation, Is.EqualTo(RendererRepresentation.Semantic));
     }
 
     [Test]
