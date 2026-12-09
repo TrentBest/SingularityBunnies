@@ -122,6 +122,43 @@ public sealed class RabbitPopulationTests
     }
 
     [Test]
+    public void LowEnergyRabbitsRestRecoverAndResumeWandering()
+    {
+        var scenario = new PopulationScenario(
+            capacity: 2,
+            seed: 21,
+            energyDrainPerTick: 0.5f,
+            restThreshold: 0.5f,
+            resumeEnergy: 0.75f,
+            restRecoveryPerTick: 0.25f,
+            movementDistancePerTick: 1d);
+        var population = new RabbitPopulation(scenario);
+        population.AddRabbit();
+
+        population.Advance();
+
+        var resting = population.CaptureSnapshot()[0];
+        Assert.That(resting.Behavior, Is.EqualTo(RabbitBehavior.Resting));
+        Assert.That(resting.Energy, Is.EqualTo(0.5f));
+        Assert.That(population.CaptureStatistics().RestingCount, Is.EqualTo(1));
+
+        population.Advance();
+
+        var recovered = population.CaptureSnapshot()[0];
+        Assert.That(recovered.Behavior, Is.EqualTo(RabbitBehavior.Wandering));
+        Assert.That(recovered.Energy, Is.EqualTo(0.75f));
+        Assert.That(population.CaptureStatistics().RestingCount, Is.Zero);
+    }
+
+    [Test]
+    public void ScenarioRejectsInvalidRestingThresholds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, restThreshold: 1f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, restThreshold: 0.5f, resumeEnergy: 0.5f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, restRecoveryPerTick: -0.1f));
+    }
+
+    [Test]
     public void NegativeAdvanceIsRejected()
     {
         var population = new RabbitPopulation(1, 1);
