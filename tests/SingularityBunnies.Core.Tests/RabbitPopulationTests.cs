@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using SingularityBunnies.Core;
 
@@ -27,6 +28,7 @@ public sealed class RabbitPopulationTests
         second.Advance(250);
 
         Assert.That(first.CaptureSnapshot(), Is.EqualTo(second.CaptureSnapshot()));
+        Assert.That(first.CaptureStatistics(), Is.EqualTo(second.CaptureStatistics()));
         Assert.That(first.Tick, Is.EqualTo(250));
     }
 
@@ -38,6 +40,7 @@ public sealed class RabbitPopulationTests
         population.Advance(4);
         Assert.That(population.Count, Is.GreaterThan(1));
         Assert.That(population.Count, Is.LessThanOrEqualTo(20));
+        Assert.That(population.CaptureStatistics().TotalBirths, Is.EqualTo(population.Count - 1));
     }
 
     [Test]
@@ -56,18 +59,67 @@ public sealed class RabbitPopulationTests
     }
 
     [Test]
+    public void StatisticsAccountForEnergyDeaths()
+    {
+        var scenario = new PopulationScenario(capacity: 4, seed: 11, energyDrainPerTick: 1f);
+        var population = new RabbitPopulation(scenario);
+        population.AddRabbit();
+        population.Advance();
+
+        var statistics = population.CaptureStatistics();
+        Assert.That(statistics.Count, Is.Zero);
+        Assert.That(statistics.EnergyDeaths, Is.EqualTo(1));
+        Assert.That(statistics.TotalDeaths, Is.EqualTo(1));
+        Assert.That(statistics.Tick, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void StatisticsReportPopulationAggregates()
+    {
+        var population = new RabbitPopulation(4, 12, energyDrainPerTick: 0f);
+        population.AddRabbit(0, 0);
+        population.AddRabbit(1, 1);
+        population.Advance(2);
+
+        var statistics = population.CaptureStatistics();
+        Assert.That(statistics.Count, Is.EqualTo(2));
+        Assert.That(statistics.Capacity, Is.EqualTo(4));
+        Assert.That(statistics.MeanAgeTicks, Is.EqualTo(2d));
+        Assert.That(statistics.MeanEnergy, Is.EqualTo(1d));
+        Assert.That(statistics.MinimumEnergy, Is.EqualTo(1f));
+        Assert.That(statistics.MaximumEnergy, Is.EqualTo(1f));
+    }
+
+    [Test]
+    public void ScenarioRejectsInvalidParameters()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(0, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, energyDrainPerTick: -1f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, movementDistancePerTick: double.NaN));
+    }
+
+    [Test]
+    public void AddRabbitRejectsNonFiniteCoordinates()
+    {
+        var population = new RabbitPopulation(1, 1);
+        Assert.Throws<ArgumentOutOfRangeException>(() => population.AddRabbit(double.NaN, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => population.AddRabbit(0, double.PositiveInfinity));
+    }
+
+    [Test]
     public void MaximumAgeRemovesRabbits()
     {
         var population = new RabbitPopulation(10, 9, maximumAgeTicks: 3);
         population.AddRabbit();
         population.Advance(3);
         Assert.That(population.Count, Is.Zero);
+        Assert.That(population.CaptureStatistics().AgeDeaths, Is.EqualTo(1));
     }
 
     [Test]
     public void NegativeAdvanceIsRejected()
     {
         var population = new RabbitPopulation(1, 1);
-        Assert.Throws<System.ArgumentOutOfRangeException>(() => population.Advance(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => population.Advance(-1));
     }
 }
