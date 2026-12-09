@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SingularityBunnies.Core/SingularityBunnies.Core.csproj" />
+    <PackageReference Include="TheSingularityWorkshop.Renderer" Version="0.1.0-alpha.2" />
+  </ItemGroup>
+</Project>
