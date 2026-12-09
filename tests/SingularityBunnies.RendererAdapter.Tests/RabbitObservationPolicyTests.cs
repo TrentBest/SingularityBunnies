@@ -39,6 +39,7 @@ public sealed class RabbitObservationPolicyTests
         Assert.That(observation.Distance, Is.EqualTo(5d));
         Assert.That(observation.Horizon.Name, Is.EqualTo("Immediate"));
         Assert.That(observation.Representation, Is.EqualTo(RendererRepresentation.Interactive));
+        Assert.That(observation.PreferredUpdatesPerSecond, Is.EqualTo(60d));
         Assert.That(observation.Rabbit, Is.EqualTo(rabbit));
     }
 
@@ -52,6 +53,7 @@ public sealed class RabbitObservationPolicyTests
         RabbitObservation near = policy.Observe(rabbit, 278, 0);
 
         Assert.That(distant.Representation, Is.EqualTo(RendererRepresentation.Aggregate));
+        Assert.That(distant.PreferredUpdatesPerSecond, Is.EqualTo(0.25d));
         Assert.That(near.Representation, Is.EqualTo(RendererRepresentation.Near));
         Assert.That(near.Rabbit.Id, Is.EqualTo(distant.Rabbit.Id));
         Assert.That(near.Rabbit, Is.EqualTo(distant.Rabbit));
