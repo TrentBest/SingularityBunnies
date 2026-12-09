@@ -113,6 +113,10 @@ public sealed class RabbitPopulationTests
         var population = new RabbitPopulation(10, 9, maximumAgeTicks: 3);
         population.AddRabbit();
         population.Advance(3);
+        Assert.That(population.Count, Is.EqualTo(1));
+        Assert.That(population.CaptureSnapshot()[0].AgeTicks, Is.EqualTo(3));
+
+        population.Advance();
         Assert.That(population.Count, Is.Zero);
         Assert.That(population.CaptureStatistics().AgeDeaths, Is.EqualTo(1));
     }
