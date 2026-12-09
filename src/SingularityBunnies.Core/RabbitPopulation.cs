@@ -2,6 +2,13 @@ using System;
 
 namespace SingularityBunnies.Core;
 
+/// <summary>Current high-level activity selected by the rabbit's energy state.</summary>
+public enum RabbitBehavior : byte
+{
+    Wandering = 0,
+    Resting = 1
+}
+
 /// <summary>Validated, reproducible configuration for one population simulation.</summary>
 public sealed class PopulationScenario
 {
@@ -13,7 +20,10 @@ public sealed class PopulationScenario
         float initialEnergy = 1f,
         float energyDrainPerTick = 0.0005f,
         float minimumReproductionEnergy = 0.5f,
-        double movementDistancePerTick = 0.025)
+        double movementDistancePerTick = 0.025,
+        float restThreshold = 0.2f,
+        float resumeEnergy = 0.6f,
+        float restRecoveryPerTick = 0.002f)
     {
         if (capacity <= 0) throw new ArgumentOutOfRangeException(nameof(capacity));
         if (reproductionIntervalTicks < 0) throw new ArgumentOutOfRangeException(nameof(reproductionIntervalTicks));
@@ -26,6 +36,12 @@ public sealed class PopulationScenario
             throw new ArgumentOutOfRangeException(nameof(minimumReproductionEnergy));
         if (!double.IsFinite(movementDistancePerTick) || movementDistancePerTick < 0d)
             throw new ArgumentOutOfRangeException(nameof(movementDistancePerTick));
+        if (!float.IsFinite(restThreshold) || restThreshold < 0f || restThreshold >= initialEnergy)
+            throw new ArgumentOutOfRangeException(nameof(restThreshold));
+        if (!float.IsFinite(resumeEnergy) || resumeEnergy <= restThreshold || resumeEnergy > initialEnergy)
+            throw new ArgumentOutOfRangeException(nameof(resumeEnergy));
+        if (!float.IsFinite(restRecoveryPerTick) || restRecoveryPerTick < 0f)
+            throw new ArgumentOutOfRangeException(nameof(restRecoveryPerTick));
 
         Capacity = capacity;
         Seed = seed;
@@ -35,6 +51,9 @@ public sealed class PopulationScenario
         EnergyDrainPerTick = energyDrainPerTick;
         MinimumReproductionEnergy = minimumReproductionEnergy;
         MovementDistancePerTick = movementDistancePerTick;
+        RestThreshold = restThreshold;
+        ResumeEnergy = resumeEnergy;
+        RestRecoveryPerTick = restRecoveryPerTick;
     }
 
     public int Capacity { get; }
@@ -45,6 +64,9 @@ public sealed class PopulationScenario
     public float EnergyDrainPerTick { get; }
     public float MinimumReproductionEnergy { get; }
     public double MovementDistancePerTick { get; }
+    public float RestThreshold { get; }
+    public float ResumeEnergy { get; }
+    public float RestRecoveryPerTick { get; }
 }
 
 /// <summary>Aggregate population telemetry captured at one simulation tick.</summary>
@@ -58,7 +80,8 @@ public readonly record struct PopulationStatistics(
     double MeanAgeTicks,
     double MeanEnergy,
     float MinimumEnergy,
-    float MaximumEnergy)
+    float MaximumEnergy,
+    int RestingCount)
 {
     public long TotalDeaths => AgeDeaths + EnergyDeaths;
 }
@@ -75,6 +98,7 @@ public sealed class RabbitPopulation
     private readonly double[] _x;
     private readonly double[] _y;
     private readonly float[] _energy;
+    private readonly byte[] _resting;
     private readonly double[] _birthX;
     private readonly double[] _birthY;
     private long _nextId = 1;
@@ -96,6 +120,7 @@ public sealed class RabbitPopulation
         _x = new double[scenario.Capacity];
         _y = new double[scenario.Capacity];
         _energy = new float[scenario.Capacity];
+        _resting = new byte[scenario.Capacity];
         _birthX = new double[scenario.Capacity];
         _birthY = new double[scenario.Capacity];
     }
@@ -117,6 +142,7 @@ public sealed class RabbitPopulation
         _x[Count] = x;
         _y[Count] = y;
         _energy[Count] = Scenario.InitialEnergy;
+        _resting[Count] = 0;
         Count++;
         return true;
     }
@@ -141,23 +167,25 @@ public sealed class RabbitPopulation
     public PopulationStatistics CaptureStatistics()
     {
         if (Count == 0)
-            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f);
+            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0);
 
         long totalAge = 0;
         double totalEnergy = 0d;
         float minimumEnergy = float.MaxValue;
         float maximumEnergy = float.MinValue;
+        int restingCount = 0;
         for (int i = 0; i < Count; i++)
         {
             totalAge += _ages[i];
             totalEnergy += _energy[i];
             minimumEnergy = Math.Min(minimumEnergy, _energy[i]);
             maximumEnergy = Math.Max(maximumEnergy, _energy[i]);
+            if (_resting[i] != 0) restingCount++;
         }
 
         return new PopulationStatistics(
             _tick, Count, Capacity, _totalBirths, _ageDeaths, _energyDeaths,
-            totalAge / (double)Count, totalEnergy / Count, minimumEnergy, maximumEnergy);
+            totalAge / (double)Count, totalEnergy / Count, minimumEnergy, maximumEnergy, restingCount);
     }
 
     private void AdvanceOneTick()
@@ -176,26 +204,44 @@ public sealed class RabbitPopulation
             }
 
             int age = _ages[i] + 1;
-            float energy = _energy[i] - Scenario.EnergyDrainPerTick;
-            if (energy <= 0f)
+            float energy = _energy[i];
+            bool resting = _resting[i] != 0;
+
+            if (resting)
             {
-                _energyDeaths++;
-                continue;
+                energy = Math.Min(Scenario.InitialEnergy, energy + Scenario.RestRecoveryPerTick);
+                if (energy >= Scenario.ResumeEnergy) resting = false;
+            }
+            else
+            {
+                energy -= Scenario.EnergyDrainPerTick;
+                if (energy <= 0f)
+                {
+                    _energyDeaths++;
+                    continue;
+                }
             }
 
-            uint random = Mix(Seed, _tick, _ids[i]);
-            double angle = (random / (double)uint.MaxValue) * (Math.PI * 2.0);
-            _x[i] += Math.Cos(angle) * Scenario.MovementDistancePerTick;
-            _y[i] += Math.Sin(angle) * Scenario.MovementDistancePerTick;
+            // Wandering is deterministic for a given seed, tick, and stable rabbit ID.
+            // Resting rabbits recover energy in place rather than spending it on movement.
+            if (!resting)
+            {
+                uint random = Mix(Seed, _tick, _ids[i]);
+                double angle = (random / (double)uint.MaxValue) * (Math.PI * 2.0);
+                _x[i] += Math.Cos(angle) * Scenario.MovementDistancePerTick;
+                _y[i] += Math.Sin(angle) * Scenario.MovementDistancePerTick;
+                if (energy <= Scenario.RestThreshold) resting = true;
+            }
 
             _ids[write] = _ids[i];
             _ages[write] = age;
             _x[write] = _x[i];
             _y[write] = _y[i];
             _energy[write] = energy;
+            _resting[write] = resting ? (byte)1 : (byte)0;
             write++;
 
-            if (Scenario.ReproductionIntervalTicks > 0 &&
+            if (!resting && Scenario.ReproductionIntervalTicks > 0 &&
                 age % Scenario.ReproductionIntervalTicks == 0 &&
                 energy >= Scenario.MinimumReproductionEnergy)
             {
