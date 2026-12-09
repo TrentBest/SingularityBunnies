@@ -16,7 +16,7 @@ This is not conventional visual LOD. The intended optimization reduces *computat
 - **StoryBuilder** owns the visitor journey, setting, lore, and presentation sequence—not the simulation or rendering implementation.
 - **FSM_API / FSM_COS** may coordinate shared processing groups and capability composition. Do not create one heavyweight FSM or allocation graph per rabbit.
 
-Reuse the existing Renderer contracts rather than copying their concepts into this repository. The public Renderer surface inspected for this decision includes `EventHorizon`, `ObserverDistance.Select`, `RendererRepresentation`, and the platform-neutral `RenderFrame` / `RenderDrawCommand` boundary. The current Visualize documentation describes scene composition and image production as an architecture direction; it does not claim a production visual backend.
+Reuse the existing Renderer contracts rather than copying their concepts into this repository. The public Renderer surface inspected for this decision includes `EventHorizon`, `ObserverDistance.Select`, `RendererRepresentation`, and the platform-neutral `RenderFrame` / `RenderDrawCommand` boundary. The current Visualize documentation describes scene composition and image production as an architecture direction; it does not claim a production visual backend. The optional `integrations/SingularityBunnies.RendererAdapter` project now reuses the published Renderer package's Event Horizon selection to classify immutable rabbit snapshots for an observer. It does not yet change simulation cadence.
 
 ## Computational horizons
 
