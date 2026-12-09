@@ -83,7 +83,9 @@ public readonly record struct PopulationStatistics(
     double MeanEnergy,
     float MinimumEnergy,
     float MaximumEnergy,
-    int RestingCount)
+    int RestingCount,
+    long TotalWanderingRabbitTicks,
+    long TotalRestingRabbitTicks)
 {
     public long TotalDeaths => AgeDeaths + EnergyDeaths;
 }
@@ -108,6 +110,8 @@ public sealed class RabbitPopulation
     private long _totalBirths;
     private long _ageDeaths;
     private long _energyDeaths;
+    private long _totalWanderingRabbitTicks;
+    private long _totalRestingRabbitTicks;
 
     public RabbitPopulation(int capacity, ulong seed, int reproductionIntervalTicks = 0, int maximumAgeTicks = 100_000)
         : this(new PopulationScenario(capacity, seed, reproductionIntervalTicks, maximumAgeTicks))
@@ -169,7 +173,7 @@ public sealed class RabbitPopulation
     public PopulationStatistics CaptureStatistics()
     {
         if (Count == 0)
-            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0);
+            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0, _totalWanderingRabbitTicks, _totalRestingRabbitTicks);
 
         long totalAge = 0;
         double totalEnergy = 0d;
@@ -187,7 +191,8 @@ public sealed class RabbitPopulation
 
         return new PopulationStatistics(
             _tick, Count, Capacity, _totalBirths, _ageDeaths, _energyDeaths,
-            totalAge / (double)Count, totalEnergy / Count, minimumEnergy, maximumEnergy, restingCount);
+            totalAge / (double)Count, totalEnergy / Count, minimumEnergy, maximumEnergy, restingCount,
+            _totalWanderingRabbitTicks, _totalRestingRabbitTicks);
     }
 
     private void AdvanceOneTick()
@@ -235,6 +240,9 @@ public sealed class RabbitPopulation
                 _x[i] += Math.Cos(angle) * Scenario.MovementDistancePerTick;
                 _y[i] += Math.Sin(angle) * Scenario.MovementDistancePerTick;
             }
+
+            if (resting) _totalRestingRabbitTicks++;
+            else _totalWanderingRabbitTicks++;
 
             _ids[write] = _ids[i];
             _ages[write] = age;
