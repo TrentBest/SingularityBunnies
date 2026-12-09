@@ -148,6 +148,7 @@ public sealed class RabbitPopulationTests
         Assert.That(resting.Behavior, Is.EqualTo(RabbitBehavior.Resting));
         Assert.That(resting.Energy, Is.EqualTo(0.5f));
         Assert.That(population.CaptureStatistics().RestingCount, Is.EqualTo(1));
+        Assert.That(population.CaptureStatistics().TotalWanderingRabbitTicks, Is.EqualTo(1));
 
         population.Advance();
 
@@ -155,6 +156,7 @@ public sealed class RabbitPopulationTests
         Assert.That(recovered.Behavior, Is.EqualTo(RabbitBehavior.Wandering));
         Assert.That(recovered.Energy, Is.EqualTo(0.75f));
         Assert.That(population.CaptureStatistics().RestingCount, Is.Zero);
+        Assert.That(population.CaptureStatistics().TotalRestingRabbitTicks, Is.EqualTo(1));
     }
 
     [Test]
