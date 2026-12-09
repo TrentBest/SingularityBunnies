@@ -21,8 +21,8 @@ public sealed class PopulationScenario
         float energyDrainPerTick = 0.0005f,
         float minimumReproductionEnergy = 0.5f,
         double movementDistancePerTick = 0.025,
-        float restThreshold = 0.2f,
-        float resumeEnergy = 0.6f,
+        float? restThreshold = null,
+        float? resumeEnergy = null,
         float restRecoveryPerTick = 0.002f)
     {
         if (capacity <= 0) throw new ArgumentOutOfRangeException(nameof(capacity));
@@ -36,9 +36,11 @@ public sealed class PopulationScenario
             throw new ArgumentOutOfRangeException(nameof(minimumReproductionEnergy));
         if (!double.IsFinite(movementDistancePerTick) || movementDistancePerTick < 0d)
             throw new ArgumentOutOfRangeException(nameof(movementDistancePerTick));
-        if (!float.IsFinite(restThreshold) || restThreshold < 0f || restThreshold >= initialEnergy)
+        float resolvedRestThreshold = restThreshold ?? (initialEnergy * 0.2f);
+        float resolvedResumeEnergy = resumeEnergy ?? (initialEnergy * 0.6f);
+        if (!float.IsFinite(resolvedRestThreshold) || resolvedRestThreshold < 0f || resolvedRestThreshold >= initialEnergy)
             throw new ArgumentOutOfRangeException(nameof(restThreshold));
-        if (!float.IsFinite(resumeEnergy) || resumeEnergy <= restThreshold || resumeEnergy > initialEnergy)
+        if (!float.IsFinite(resolvedResumeEnergy) || resolvedResumeEnergy <= resolvedRestThreshold || resolvedResumeEnergy > initialEnergy)
             throw new ArgumentOutOfRangeException(nameof(resumeEnergy));
         if (!float.IsFinite(restRecoveryPerTick) || restRecoveryPerTick < 0f)
             throw new ArgumentOutOfRangeException(nameof(restRecoveryPerTick));
@@ -51,8 +53,8 @@ public sealed class PopulationScenario
         EnergyDrainPerTick = energyDrainPerTick;
         MinimumReproductionEnergy = minimumReproductionEnergy;
         MovementDistancePerTick = movementDistancePerTick;
-        RestThreshold = restThreshold;
-        ResumeEnergy = resumeEnergy;
+        RestThreshold = resolvedRestThreshold;
+        ResumeEnergy = resolvedResumeEnergy;
         RestRecoveryPerTick = restRecoveryPerTick;
     }
 
@@ -207,7 +209,8 @@ public sealed class RabbitPopulation
             float energy = _energy[i];
             bool resting = _resting[i] != 0;
 
-            if (resting)
+            bool wasResting = resting;
+            if (wasResting)
             {
                 energy = Math.Min(Scenario.InitialEnergy, energy + Scenario.RestRecoveryPerTick);
                 if (energy >= Scenario.ResumeEnergy) resting = false;
@@ -220,17 +223,17 @@ public sealed class RabbitPopulation
                     _energyDeaths++;
                     continue;
                 }
+                if (energy <= Scenario.RestThreshold) resting = true;
             }
 
             // Wandering is deterministic for a given seed, tick, and stable rabbit ID.
-            // Resting rabbits recover energy in place rather than spending it on movement.
-            if (!resting)
+            // Resting rabbits recover in place; the recovery tick itself remains stationary.
+            if (!wasResting)
             {
                 uint random = Mix(Seed, _tick, _ids[i]);
                 double angle = (random / (double)uint.MaxValue) * (Math.PI * 2.0);
                 _x[i] += Math.Cos(angle) * Scenario.MovementDistancePerTick;
                 _y[i] += Math.Sin(angle) * Scenario.MovementDistancePerTick;
-                if (energy <= Scenario.RestThreshold) resting = true;
             }
 
             _ids[write] = _ids[i];
