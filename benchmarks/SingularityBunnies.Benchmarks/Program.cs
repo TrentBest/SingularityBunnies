@@ -12,7 +12,7 @@ internal static class Program
 
         Console.WriteLine("SingularityBunnies population benchmark");
         Console.WriteLine($"Runtime: {Environment.Version}; OS: {Environment.OSVersion}; Processor count: {Environment.ProcessorCount}");
-        Console.WriteLine("Population,ElapsedMs,TicksPerSecond,FinalCount");
+        Console.WriteLine("Population,ElapsedMs,TicksPerSecond,TickP50Us,TickP95Us,TickP99Us,AllocatedBytes,WorkingSetBytes,FinalCount");
 
         foreach (int size in sizes)
         {
@@ -20,13 +20,43 @@ internal static class Program
             for (int i = 0; i < size; i++) population.AddRabbit(i * 0.01, 0);
 
             population.Advance(warmupTicks);
-            var timer = Stopwatch.StartNew();
-            population.Advance(measuredTicks);
-            timer.Stop();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
 
-            double ticksPerSecond = measuredTicks / timer.Elapsed.TotalSeconds;
-            Console.WriteLine($"{size},{timer.Elapsed.TotalMilliseconds:F3},{ticksPerSecond:F1},{population.Count}");
+            var samplesMicroseconds = new double[measuredTicks];
+            long allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
+            long elapsedStart = Stopwatch.GetTimestamp();
+
+            for (int tick = 0; tick < measuredTicks; tick++)
+            {
+                long tickStart = Stopwatch.GetTimestamp();
+                population.Advance();
+                long tickEnd = Stopwatch.GetTimestamp();
+                samplesMicroseconds[tick] = (tickEnd - tickStart) * 1_000_000d / Stopwatch.Frequency;
+            }
+
+            long elapsedEnd = Stopwatch.GetTimestamp();
+            long allocatedAfter = GC.GetTotalAllocatedBytes(precise: true);
+            double elapsedSeconds = (elapsedEnd - elapsedStart) / (double)Stopwatch.Frequency;
+            double ticksPerSecond = measuredTicks / elapsedSeconds;
+            Array.Sort(samplesMicroseconds);
+            long workingSetBytes = Process.GetCurrentProcess().WorkingSet64;
+
+            Console.WriteLine(
+                $"{size},{elapsedSeconds * 1_000:F3},{ticksPerSecond:F1}," +
+                $"{Percentile(samplesMicroseconds, 0.50):F3}," +
+                $"{Percentile(samplesMicroseconds, 0.95):F3}," +
+                $"{Percentile(samplesMicroseconds, 0.99):F3}," +
+                $"{allocatedAfter - allocatedBefore},{workingSetBytes},{population.Count}");
         }
+    }
+
+    private static double Percentile(double[] sortedSamples, double percentile)
+    {
+        int index = (int)Math.Ceiling(percentile * sortedSamples.Length) - 1;
+        index = Math.Clamp(index, 0, sortedSamples.Length - 1);
+        return sortedSamples[index];
     }
 
     private static int[] ParseSizes(string[] args)
