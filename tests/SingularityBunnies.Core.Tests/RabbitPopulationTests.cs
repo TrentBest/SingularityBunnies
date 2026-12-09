@@ -76,7 +76,8 @@ public sealed class RabbitPopulationTests
     [Test]
     public void StatisticsReportPopulationAggregates()
     {
-        var population = new RabbitPopulation(4, 12, energyDrainPerTick: 0f);
+        var scenario = new PopulationScenario(capacity: 4, seed: 12, energyDrainPerTick: 0f);
+        var population = new RabbitPopulation(scenario);
         population.AddRabbit(0, 0);
         population.AddRabbit(1, 1);
         population.Advance(2);
