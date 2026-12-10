@@ -61,7 +61,7 @@ The benchmark performs warmup ticks, then records one sample per measured tick u
 
 ## Observer-relative computation
 
-The optional `SingularityBunnies.RendererAdapter` integration consumes immutable rabbit snapshots and reuses the existing Renderer `EventHorizon` / `ObserverDistance.Select` contracts to choose `Interactive`, `Near`, `Distant`, or `Semantic` representations for an observer. It preserves rabbit identity and does not mutate simulation state. It is deliberately separate from the headless core and does not create one FSM per rabbit.
+The optional `SingularityBunnies.RendererAdapter` integration consumes immutable rabbit snapshots and reuses the existing Renderer `EventHorizon` / `ObserverDistance.Select` contracts to choose all five Renderer representations—`Interactive`, `Near`, `Distant`, `Aggregate`, and `Semantic`—for an observer. It preserves rabbit identity and does not mutate simulation state. It is deliberately separate from the headless core and does not create one FSM per rabbit.
 
 This is the first integration seam, not the complete optimization: observer-relative simulation cadence, spatial indexing, coarse peripheral updates, promotion catch-up, and local high-fidelity simulation are not yet implemented. See [Observer-relative population computation](docs/OBSERVER_COMPUTATION.md) for the correctness contract and sequence.
 
