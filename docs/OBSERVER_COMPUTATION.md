@@ -16,7 +16,9 @@ This is not conventional visual LOD. The intended optimization reduces *computat
 - **StoryBuilder** owns the visitor journey, setting, lore, and presentation sequence—not the simulation or rendering implementation.
 - **FSM_API / FSM_COS** may coordinate shared processing groups and capability composition. Do not create one heavyweight FSM or allocation graph per rabbit.
 
-Reuse the existing Renderer contracts rather than copying their concepts into this repository. The public Renderer surface inspected for this decision includes `EventHorizon`, `ObserverDistance.Select`, `RendererRepresentation`, and the platform-neutral `RenderFrame` / `RenderDrawCommand` boundary. The current Visualize documentation describes scene composition and image production as an architecture direction; it does not claim a production visual backend. The `integrations/SingularityBunnies.RendererAdapter` project reuses the published Renderer package's Event Horizon selection to classify immutable rabbit snapshots for an observer. It maps all five `RendererRepresentation` values and carries the selected horizon's preferred update frequency as metadata. It does not yet change simulation cadence.
+Reuse the existing Renderer contracts rather than copying their concepts into this repository. The public Renderer surface inspected for this decision includes `EventHorizon`, `ObserverDistance.Select`, `RendererRepresentation`, and the platform-neutral `RenderFrame` / `RenderDrawCommand` boundary. Visualize's `development` branch now provides a reusable `Visualizer` orchestration contract, immutable `VisualizerFrame` / scene snapshots, resource catalog, `IVisualizerBackend`, a deterministic CPU/static-SVG artifact backend, and a Renderer-to-Visualize frame adapter. Its GPU/Vulkan work includes bounded proof artifacts, not a claim of a general production GPU host. The Visualize and Renderer development projects target .NET 10 and their integration is source/workspace-oriented; the Visualize project is not packable. SingularityBunnies core remains .NET 8, so it must not take a direct Visualize dependency. The appropriate future bridge is a separate .NET 10 exhibit/host integration that references the .NET 8 core and consumes Visualize's existing Renderer adapter/backend contracts.
+
+The `integrations/SingularityBunnies.RendererAdapter` project reuses the published Renderer package's Event Horizon selection to classify immutable rabbit snapshots for an observer. It maps all five `RendererRepresentation` values and carries the selected horizon's preferred update frequency as metadata. It does not yet change simulation cadence or emit a `RenderFrame`.
 
 ## Computational horizons
 
@@ -53,7 +55,7 @@ These are policy intents, not hard-coded distances or Renderer defaults. The exp
 4. **Coarse population work:** introduce explicit coarse-step rules for distant rabbits and/or spatial cohorts. Define how age, energy/rest cycles, reproduction, mortality, and movement are advanced over elapsed ticks. Preserve stable identity and exact aggregate counts; document any approximated spatial path.
 5. **Local hyper-detail:** prioritize the player’s immediate vicinity for high-frequency behavior, spatial interactions, and presentation data. Local work should be bounded by the near-field query rather than a scan of the entire population.
 6. **Evidence:** add deterministic transition tests, observer-movement tests, promotion catch-up tests, aggregate conservation tests, and benchmarks that compare full-fidelity work with observer-relative work at increasing population sizes.
-7. **Experience integration:** provide real simulation snapshots and Renderer-selected representations to Visualize / the host. StoryBuilder composes the field-station narrative and visitor flow around those real capabilities.
+7. **Experience integration:** add a separate .NET 10 host/workspace bridge that turns authoritative rabbit snapshots and Renderer-selected representations into a Renderer `RenderFrame`, then use Visualize's existing `RendererFrameAdapter` and `SvgVisualizerBackend` for a deterministic CPU-side exhibit artifact. Keep the .NET 8 core independent. Only describe a GPU or live presentation path when the chosen Visualize backend actually reports and demonstrates it. StoryBuilder composes the field-station narrative and visitor flow around those real capabilities.
 
 ## What is deliberately not being done
 
@@ -62,9 +64,10 @@ These are policy intents, not hard-coded distances or Renderer defaults. The exp
 - No per-rabbit FSM instances.
 - No claim that distant rabbits can simply stop existing or stop aging.
 - No dependency on Visualize for headless simulation.
+- No direct project reference from the .NET 8 core to Visualize's .NET 10, non-packable source project.
 - No invented GPU, volumetric, or browser-rendering capability.
 - No performance claim before repeatable benchmarks execute successfully.
 
 ## Current verified baseline
 
-The current core stores rabbits in fixed-capacity parallel arrays and advances every live rabbit on each fixed tick. It exposes stable IDs, position, age, energy, Wandering/Resting behavior, immutable snapshots, and aggregate lifecycle/work counters. The current benchmark targets 100, 1,000, 10,000, and 100,000 rabbits. Observer-relative simulation scheduling, food/habitat ecology, and spatial indexing remain future implementation work. The separate Renderer adapter classifies snapshots through the existing Event Horizon API, but it does not yet schedule or reduce authoritative simulation work.
+The current core stores rabbits in fixed-capacity parallel arrays and advances every live rabbit on each fixed tick. It exposes stable IDs, position, age, energy, Wandering/Resting behavior, immutable snapshots, and aggregate lifecycle/work counters. The current benchmark targets 100, 1,000, 10,000, and 100,000 rabbits. Observer-relative simulation scheduling, food/habitat ecology, and spatial indexing remain future implementation work. The separate Renderer adapter classifies snapshots through the existing Event Horizon API, but it does not yet schedule or reduce authoritative simulation work, and it does not yet produce a Renderer frame. Visualize's reusable runtime and CPU/static-SVG backend are available on its `development` branch but are not yet connected to this repository.
