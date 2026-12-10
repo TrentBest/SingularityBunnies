@@ -44,6 +44,9 @@ public sealed class RabbitObservationPolicy
             if (!Enum.IsDefined(representations[i]))
                 throw new ArgumentOutOfRangeException(nameof(representations), "Every representation must be a defined RendererRepresentation.");
 
+            if (_representations.ContainsKey(horizon))
+                throw new ArgumentException("An Event Horizon instance can only appear once in a policy.", nameof(horizons));
+
             previousDistance = horizon.MaximumDistance;
             _horizons[i] = horizon;
             _representations.Add(horizon, representations[i]);
@@ -77,9 +80,17 @@ public sealed class RabbitObservationPolicy
 
     private RabbitObservation Select(in RabbitSnapshot rabbit, double observerX, double observerY)
     {
+        if (!double.IsFinite(rabbit.X))
+            throw new ArgumentOutOfRangeException(nameof(rabbit), "Rabbit X must be finite.");
+        if (!double.IsFinite(rabbit.Y))
+            throw new ArgumentOutOfRangeException(nameof(rabbit), "Rabbit Y must be finite.");
+
         double dx = rabbit.X - observerX;
         double dy = rabbit.Y - observerY;
         double distance = Math.Sqrt((dx * dx) + (dy * dy));
+        if (!double.IsFinite(distance))
+            throw new ArgumentOutOfRangeException(nameof(rabbit), "Rabbit-observer distance must be finite.");
+
         EventHorizon horizon = ObserverDistance.Select(distance, _horizons);
         return new RabbitObservation(rabbit, distance, horizon, _representations[horizon]);
     }
