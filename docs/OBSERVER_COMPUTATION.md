@@ -1,6 +1,6 @@
 # Observer-relative population computation
 
-**Status:** Architecture contract for the next implementation phase. The current simulation does not yet perform observer-relative scheduling, spatial partitioning, or Renderer integration.
+**Status:** The Renderer snapshot-classification adapter is implemented on `development`. Observer-relative simulation scheduling, spatial partitioning, coarse peripheral updates, and promotion catch-up are not yet implemented.
 
 ## Purpose
 
@@ -16,7 +16,7 @@ This is not conventional visual LOD. The intended optimization reduces *computat
 - **StoryBuilder** owns the visitor journey, setting, lore, and presentation sequence—not the simulation or rendering implementation.
 - **FSM_API / FSM_COS** may coordinate shared processing groups and capability composition. Do not create one heavyweight FSM or allocation graph per rabbit.
 
-Reuse the existing Renderer contracts rather than copying their concepts into this repository. The public Renderer surface inspected for this decision includes `EventHorizon`, `ObserverDistance.Select`, `RendererRepresentation`, and the platform-neutral `RenderFrame` / `RenderDrawCommand` boundary. The current Visualize documentation describes scene composition and image production as an architecture direction; it does not claim a production visual backend. The optional `integrations/SingularityBunnies.RendererAdapter` project now reuses the published Renderer package's Event Horizon selection to classify immutable rabbit snapshots for an observer. It does not yet change simulation cadence.
+Reuse the existing Renderer contracts rather than copying their concepts into this repository. The public Renderer surface inspected for this decision includes `EventHorizon`, `ObserverDistance.Select`, `RendererRepresentation`, and the platform-neutral `RenderFrame` / `RenderDrawCommand` boundary. The current Visualize documentation describes scene composition and image production as an architecture direction; it does not claim a production visual backend. The `integrations/SingularityBunnies.RendererAdapter` project reuses the published Renderer package's Event Horizon selection to classify immutable rabbit snapshots for an observer. It maps all five `RendererRepresentation` values and carries the selected horizon's preferred update frequency as metadata. It does not yet change simulation cadence.
 
 ## Computational horizons
 
@@ -48,7 +48,7 @@ These are policy intents, not hard-coded distances or Renderer defaults. The exp
 ## Intended implementation sequence
 
 1. **Spatial foundation:** add a deterministic, bounded spatial partition for rabbit positions and a query for the observer's immediate/near field. Keep stable IDs and compact storage; measure index maintenance against a full scan before selecting the index as the default.
-2. **Renderer adapter:** add a separate integration layer that consumes immutable simulation observations and calls the existing Renderer Event Horizon selection API. Keep Renderer dependencies out of the headless domain core. Map Renderer representations to simulation work policies without duplicating Renderer types or constants.
+2. **Renderer adapter — implemented:** a separate integration layer consumes immutable simulation observations and calls the existing Renderer Event Horizon selection API. Renderer dependencies remain out of the headless domain core. The adapter maps all five Renderer representations and preserves the authoritative snapshot through observer-driven promotion/demotion. It currently classifies observations only; it does not throttle simulation work.
 3. **Promotion / demotion:** track horizon membership and next-due simulation work in compact arrays or region-level schedules. Reconcile a promoted rabbit to the current simulation tick before exposing it for interaction.
 4. **Coarse population work:** introduce explicit coarse-step rules for distant rabbits and/or spatial cohorts. Define how age, energy/rest cycles, reproduction, mortality, and movement are advanced over elapsed ticks. Preserve stable identity and exact aggregate counts; document any approximated spatial path.
 5. **Local hyper-detail:** prioritize the player’s immediate vicinity for high-frequency behavior, spatial interactions, and presentation data. Local work should be bounded by the near-field query rather than a scan of the entire population.
@@ -67,4 +67,4 @@ These are policy intents, not hard-coded distances or Renderer defaults. The exp
 
 ## Current verified baseline
 
-The current core stores rabbits in fixed-capacity parallel arrays and advances every live rabbit on each fixed tick. It exposes stable IDs, position, age, energy, Wandering/Resting behavior, immutable snapshots, and aggregate lifecycle/work counters. The current benchmark targets 100, 1,000, 10,000, and 100,000 rabbits. Observer-relative simulation scheduling, food/habitat ecology, and spatial indexing remain future implementation work. The first separate Renderer adapter now classifies snapshots through the existing Event Horizon API, but it does not yet schedule or reduce authoritative simulation work.
+The current core stores rabbits in fixed-capacity parallel arrays and advances every live rabbit on each fixed tick. It exposes stable IDs, position, age, energy, Wandering/Resting behavior, immutable snapshots, and aggregate lifecycle/work counters. The current benchmark targets 100, 1,000, 10,000, and 100,000 rabbits. Observer-relative simulation scheduling, food/habitat ecology, and spatial indexing remain future implementation work. The separate Renderer adapter classifies snapshots through the existing Event Horizon API, but it does not yet schedule or reduce authoritative simulation work.
