@@ -66,14 +66,16 @@ public sealed class RabbitObservationPolicyTests
         var rabbits = new[]
         {
             new RabbitSnapshot(1, 1, 1, 1, 1f, RabbitBehavior.Wandering),
-            new RabbitSnapshot(2, 2, 20, 0, 0.5f, RabbitBehavior.Resting)
+            new RabbitSnapshot(2, 2, 20, 0, 0.5f, RabbitBehavior.Resting),
+            new RabbitSnapshot(4, 4, 50, 0, 0.7f, RabbitBehavior.Wandering)
         };
 
         RabbitObservation[] observations = policy.Capture(rabbits, 0, 0);
 
-        Assert.That(observations, Has.Length.EqualTo(2));
+        Assert.That(observations, Has.Length.EqualTo(3));
         Assert.That(observations[0].Representation, Is.EqualTo(RendererRepresentation.Interactive));
         Assert.That(observations[1].Representation, Is.EqualTo(RendererRepresentation.Near));
+        Assert.That(observations[2].Representation, Is.EqualTo(RendererRepresentation.Distant));
 
         var farRabbit = new RabbitSnapshot(3, 3, 900, 0, 0.4f, RabbitBehavior.Resting);
         Assert.That(policy.Observe(farRabbit, 0, 0).Representation, Is.EqualTo(RendererRepresentation.Semantic));
@@ -85,6 +87,22 @@ public sealed class RabbitObservationPolicyTests
         Assert.Throws<ArgumentException>(() => new RabbitObservationPolicy(
             new[] { new EventHorizon("Far", 100, 1), new EventHorizon("Near", 10, 60) },
             new[] { RendererRepresentation.Semantic, RendererRepresentation.Interactive }));
+    }
+
+    [Test]
+    public void RejectsTheSameHorizonInstanceBeingMappedTwice()
+    {
+        var horizon = new EventHorizon("Near", 10, 60);
+        Assert.Throws<ArgumentException>(() => new RabbitObservationPolicy(
+            new[] { horizon, horizon },
+            new[] { RendererRepresentation.Near, RendererRepresentation.Distant }));
+    }
+
+    [Test]
+    public void RejectsNonFiniteRabbitCoordinates()
+    {
+        var rabbit = new RabbitSnapshot(9, 0, double.NaN, 0, 1f, RabbitBehavior.Wandering);
+        Assert.Throws<ArgumentOutOfRangeException>(() => CreatePolicy().Observe(rabbit, 0, 0));
     }
 
     [Test]
