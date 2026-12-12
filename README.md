@@ -6,7 +6,7 @@ A native, measurable rabbit-population simulation for the Singularity Workshop.
 
 SingularityBunnies explores how a living population can be represented, advanced, observed, and scaled—from a handful of animals to stress-test populations—without making the cost of each simulated rabbit unnecessarily expensive.
 
-This repository owns simulation behavior. It does not own the rendering engine, desktop host, or visitor narrative.
+This repository owns simulation behavior. It does not own the rendering engine, desktop host, or visitor narrative. All projects in this repository target .NET 10.
 
 ## Current implementation
 
@@ -28,7 +28,7 @@ This is still an initial ecology model, not a complete ecosystem. Habitat resour
 ## Design boundaries
 
 - **Simulation owns:** rabbit identity and state, population lifecycle, behavior rules, habitat interactions, deterministic time advancement, simulation telemetry, and scenario semantics.
-- **Renderer / Visualize own:** observer-relative representation policy, presentation frames, visualization tooling, and their respective GPU boundaries. The optional `integrations/SingularityBunnies.RendererAdapter` project reuses Renderer Event Horizon selection to classify immutable rabbit snapshots for an observer; it does not change simulation cadence or add per-rabbit FSMs. Visualize's `development` source now provides a reusable `Visualizer` contract and deterministic CPU/static-SVG backend, plus a Renderer-to-Visualize frame adapter. That source currently targets .NET 10 and is not packable; it must remain a separate host/workspace integration rather than a dependency of this .NET 8 simulation core.
+- **Renderer / Visualize own:** observer-relative representation policy, presentation frames, visualization tooling, and their respective GPU boundaries. The optional `integrations/SingularityBunnies.RendererAdapter` project reuses Renderer Event Horizon selection to classify immutable rabbit snapshots for an observer; it does not change simulation cadence or add per-rabbit FSMs. Visualize's `development` source now provides a reusable `Visualizer` contract and deterministic CPU/static-SVG backend, plus a Renderer-to-Visualize frame adapter. That source currently targets .NET 10 and is not packable; it must remain a separate host/workspace integration rather than a dependency of the simulation core, which now also targets .NET 10.
 - **StoryBuilder owns:** experience composition, visitor journey, world lore, and narrative framing. It must distinguish implemented simulation facts from proposed or fictional exhibit elements.
 - **Workshop host owns:** application hosting and integration. The simulation core remains independently testable and headless.
 
@@ -43,7 +43,7 @@ This is still an initial ecology model, not a complete ecosystem. Habitat resour
 
 ## Build, test, and benchmark
 
-Requires the .NET 8 SDK.
+Requires the .NET 10 SDK.
 
 ```bash
 dotnet test tests/SingularityBunnies.Core.Tests/SingularityBunnies.Core.Tests.csproj --configuration Release
@@ -63,7 +63,7 @@ The benchmark performs warmup ticks, then records one sample per measured tick u
 
 The optional `SingularityBunnies.RendererAdapter` integration consumes immutable rabbit snapshots and reuses the existing Renderer `EventHorizon` / `ObserverDistance.Select` contracts to choose all five Renderer representations—`Interactive`, `Near`, `Distant`, `Aggregate`, and `Semantic`—for an observer. It preserves rabbit identity and does not mutate simulation state. It is deliberately separate from the headless core and does not create one FSM per rabbit.
 
-This is the first integration seam, not the complete optimization: observer-relative simulation cadence, spatial indexing, coarse peripheral updates, promotion catch-up, and local high-fidelity simulation are not yet implemented. A Visualize bridge is also not yet implemented in this repository; the next exhibit integration should consume Visualize's existing .NET 10 source contract from a separate host/workspace layer, not recreate its backend here. See [Observer-relative population computation](docs/OBSERVER_COMPUTATION.md) for the correctness contract and sequence.
+This is the first integration seam, not the complete optimization: observer-relative simulation cadence, spatial indexing, coarse peripheral updates, promotion catch-up, and local high-fidelity simulation are not yet implemented. A Visualize bridge is also not yet implemented in this repository; the next exhibit integration should consume Visualize's existing .NET 10 source contract from a separate host/workspace layer, not recreate its backend here. The simulation core and all repository projects target .NET 10. See [Observer-relative population computation](docs/OBSERVER_COMPUTATION.md) for the correctness contract and sequence.
 
 ## Scale is a test target, not a claim
 
