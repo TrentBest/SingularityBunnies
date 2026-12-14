@@ -8,6 +8,8 @@ SingularityBunnies explores how a living population can be represented, advanced
 
 This repository owns simulation behavior. It does not own the rendering engine, desktop host, or visitor narrative. All projects in this repository target .NET 10.
 
+**Domain map:** [Domain model and implementation map](docs/DOMAIN_MODEL.md) describes the exact current tick semantics, implemented invariants, explicit domain gaps, integration ownership, and acceptance gates. It is the source for distinguishing shipped simulation behavior from the ecology and observer-computation roadmap.
+
 ## Current implementation
 
 The current headless vertical slice provides:

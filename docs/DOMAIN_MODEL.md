@@ -1,0 +1,102 @@
+# Domain model and implementation map
+
+**Status:** This document describes the implementation at the current `development` head. It is a boundary and acceptance map, not a claim that every planned subsystem exists.
+
+## Domain responsibility
+
+SingularityBunnies is the authority for the simulated rabbit population. It owns rabbit identity, state, behavior, lifecycle, population accounting, scenario inputs, deterministic time advancement, and simulation telemetry.
+
+It does not own:
+- observer relevance, representation selection, or render-frame policy (Renderer);
+- scene manifestation, visualization backends, or image production (Visualize);
+- visitor journey, fictional canon, or exhibit pacing (StoryBuilder);
+- application hosting, input, or wall-clock pacing (a separate Workshop host).
+
+The core remains headless and does not depend on Renderer or Visualize. The Renderer adapter is an optional integration project.
+
+## Implemented domain slice
+
+| Concept | Current behavior |
+| --- | --- |
+| Scenario | Immutable validated configuration: capacity, seed, reproduction interval, maximum age, initial energy, energy drain, reproduction threshold, movement distance, rest threshold, resume threshold, and recovery rate. |
+| Identity | Monotonically increasing positive IDs. Compaction after death does not reuse IDs; newborns receive the next ID. |
+| Space | Two-dimensional finite `double` coordinates. Active rabbits move deterministically from seed, tick, and stable ID. Resting rabbits recover in place. |
+| Time | Explicit fixed-tick advancement. No wall-clock dependency in the core. |
+| Behavior | `Wandering` and `Resting`. Energy drain applies to active ticks; resting ticks recover energy. Separate rest/resume thresholds provide hysteresis. |
+| Reproduction | Optional age-interval event during an active wandering tick, subject to minimum energy and remaining capacity. A newborn starts at the parent's post-movement position with age zero and initial energy. |
+| Mortality | Energy death when active-tick drain reaches zero or below; age death when the rabbit has already reached its configured maximum age at the start of a tick. |
+| Observation | Immutable per-rabbit snapshots and aggregate statistics captured on request, outside the update loop. |
+| Storage | Fixed-capacity parallel arrays. No per-rabbit heap object or per-rabbit FSM is created by the core. |
+
+### Tick semantics
+
+For each fixed tick, the core:
+1. advances the authoritative tick counter;
+2. processes only the rabbits present at the start of that tick;
+3. removes rabbits already at maximum age;
+4. applies either active energy drain or resting recovery;
+5. removes an active rabbit if energy reaches zero or below;
+6. moves rabbits that began the tick active (including one that crosses into resting state during that tick);
+7. updates the surviving rabbit's age, energy, behavior, and activity counter;
+8. records eligible births, then appends newborns after the existing population pass.
+
+Newborns therefore do not age, move, reproduce, or consume energy on their birth tick. A rabbit that began a tick resting and crosses the resume threshold remains stationary for that recovery tick; it becomes eligible for active behavior on its next tick.
+
+Activity counters count surviving rabbit-ticks that complete the corresponding behavior update. A rabbit removed for age before its update, or removed by energy death during the active update, does not contribute a completed activity tick.
+
+## Current invariants and determinism boundary
+
+- Population count never exceeds configured capacity.
+- Stable IDs are not reused after death or compaction.
+- A snapshot reports the current authoritative state; presentation does not mutate it.
+- Birth totals count newborns actually admitted within capacity.
+- Age and energy deaths are tracked separately; total deaths is their sum.
+- Identical seed, scenario, initial additions, and tick sequence are covered for repeatability on the same runtime/platform.
+- Cross-platform bit-identical floating-point movement is not claimed.
+- Observation and aggregate-statistics capture may scan the current population; the current simulation update also advances every live rabbit on every fixed tick.
+
+## Not implemented yet
+
+These are explicit domain gaps, not hidden features:
+
+- habitat state and resources (for example, food and water);
+- needs beyond the current energy/rest cycle;
+- foraging, resource competition, and resource regeneration;
+- sex, pairing, gestation, litter, and inheritance rules;
+- social relationships, group behavior, and territory;
+- predators, disease, injury, and other ecology interactions;
+- spatial indexing and region-level queries;
+- observer-relative simulation cadence, coarse peripheral advancement, and deterministic promotion catch-up;
+- persistence, save/restore, and scenario serialization;
+- Bunnies-to-Renderer `RenderFrame` production and a separate .NET 10 host that composes Renderer with Visualize.
+
+The current reproduction rule is a deliberately simple interval-based population mechanic. It is not a biological reproduction model. The current two-dimensional movement is deterministic wandering, not navigation, collision avoidance, or habitat-aware locomotion.
+
+## Observer and presentation boundary
+
+`SingularityBunnies.RendererAdapter` maps immutable rabbit observations to the five existing Renderer representations using Renderer Event Horizon selection. This changes the selected representation metadata only; it does not throttle or skip authoritative simulation work.
+
+The intended future host pipeline is:
+
+1. Capture authoritative Bunnies snapshots and statistics.
+2. Apply Renderer observer/horizon policy through the separate adapter.
+3. Construct a Renderer `RenderFrame` in the host integration.
+4. Pass that frame through Visualize's existing Renderer-frame adapter and selected backend.
+
+Do not move rabbit state into Renderer or Visualize. Do not make a rendered proxy authoritative. Do not add a Renderer or Visualize dependency to the core.
+
+## Acceptance gates for the next domain slices
+
+Each new subsystem should arrive with code, deterministic tests, documentation, and an explicit statement of what remains absent.
+
+1. **Ecology inputs:** define habitat/resource state and ownership; specify conservation and regeneration rules before implementing foraging.
+2. **Needs and behavior:** make need state explicit in scenario/configuration and snapshots; test transition boundaries and lifecycle effects.
+3. **Reproduction and inheritance:** define the domain model before adding attributes; preserve deterministic parent selection, stable IDs, capacity, and birth accounting.
+4. **Spatial foundation:** choose a bounded spatial structure from measured workloads; prove queries do not simply hide a full-population scan.
+5. **Observer scheduling:** define coarse-step semantics for age, energy, mortality, reproduction, and movement; promotion must reconcile to the authoritative tick before interaction.
+6. **Evidence:** compare observer-relative results with full-fidelity reference scenarios for invariant conservation and bounded state error; report machine/runtime/configuration with performance results.
+7. **Exhibit bridge:** implement a separate .NET 10 host and generate a real Renderer frame from real snapshots before StoryBuilder's planned exhibit scenes are presented as interactive capability.
+
+## Validation status
+
+The repository's .NET 10 workflow is configured to run both test projects and build the benchmark harness. The latest recorded Actions attempt failed before any job step ran: GitHub reported no assigned runner identity and an empty step list. This is an infrastructure execution failure, not evidence of a C# compilation or test failure. No successful test run or measured benchmark result is currently claimed.
