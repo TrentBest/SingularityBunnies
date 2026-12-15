@@ -18,7 +18,7 @@ The core remains headless and does not depend on Renderer or Visualize. The Rend
 
 | Concept | Current behavior |
 | --- | --- |
-| Scenario | Immutable validated configuration: capacity, seed, reproduction interval, maximum age, initial energy, energy drain, reproduction threshold, movement distance, rest threshold, resume threshold, and recovery rate. |
+| Scenario | Immutable validated configuration: capacity, seed, reproduction interval, maximum age, initial energy, energy drain, reproduction threshold, movement distance, rest threshold, resume threshold, and recovery rate. The default minimum reproduction energy is 50% of initial energy; explicitly supplied thresholds are validated against the configured initial energy. |
 | Identity | Monotonically increasing positive IDs. Compaction after death does not reuse IDs; newborns receive the next ID. |
 | Space | Two-dimensional finite `double` coordinates. Active rabbits move deterministically from seed, tick, and stable ID. Resting rabbits recover in place. |
 | Time | Explicit fixed-tick advancement. No wall-clock dependency in the core. |

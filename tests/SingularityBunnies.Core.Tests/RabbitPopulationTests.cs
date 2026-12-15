@@ -189,6 +189,8 @@ public sealed class RabbitPopulationTests
 
         Assert.That(scenario.RestThreshold, Is.EqualTo(0.02f).Within(0.000001f));
         Assert.That(scenario.ResumeEnergy, Is.EqualTo(0.06f).Within(0.000001f));
+        Assert.That(scenario.MinimumReproductionEnergy, Is.EqualTo(0.05f).Within(0.000001f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(capacity: 1, seed: 22, initialEnergy: 0.1f, minimumReproductionEnergy: 0.5f));
     }
 
     [Test]

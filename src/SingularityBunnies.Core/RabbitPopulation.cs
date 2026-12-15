@@ -19,7 +19,7 @@ public sealed class PopulationScenario
         int maximumAgeTicks = 100_000,
         float initialEnergy = 1f,
         float energyDrainPerTick = 0.0005f,
-        float minimumReproductionEnergy = 0.5f,
+        float? minimumReproductionEnergy = null,
         double movementDistancePerTick = 0.025,
         float? restThreshold = null,
         float? resumeEnergy = null,
@@ -32,7 +32,8 @@ public sealed class PopulationScenario
             throw new ArgumentOutOfRangeException(nameof(initialEnergy));
         if (!float.IsFinite(energyDrainPerTick) || energyDrainPerTick < 0f)
             throw new ArgumentOutOfRangeException(nameof(energyDrainPerTick));
-        if (!float.IsFinite(minimumReproductionEnergy) || minimumReproductionEnergy < 0f || minimumReproductionEnergy > initialEnergy)
+        float resolvedMinimumReproductionEnergy = minimumReproductionEnergy ?? (initialEnergy * 0.5f);
+        if (!float.IsFinite(resolvedMinimumReproductionEnergy) || resolvedMinimumReproductionEnergy < 0f || resolvedMinimumReproductionEnergy > initialEnergy)
             throw new ArgumentOutOfRangeException(nameof(minimumReproductionEnergy));
         if (!double.IsFinite(movementDistancePerTick) || movementDistancePerTick < 0d)
             throw new ArgumentOutOfRangeException(nameof(movementDistancePerTick));
@@ -51,7 +52,7 @@ public sealed class PopulationScenario
         MaximumAgeTicks = maximumAgeTicks;
         InitialEnergy = initialEnergy;
         EnergyDrainPerTick = energyDrainPerTick;
-        MinimumReproductionEnergy = minimumReproductionEnergy;
+        MinimumReproductionEnergy = resolvedMinimumReproductionEnergy;
         MovementDistancePerTick = movementDistancePerTick;
         RestThreshold = resolvedRestThreshold;
         ResumeEnergy = resolvedResumeEnergy;
