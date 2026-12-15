@@ -10,6 +10,8 @@ This repository owns simulation behavior. It does not own the rendering engine, 
 
 **Domain map:** [Domain model and implementation map](docs/DOMAIN_MODEL.md) describes the exact current tick semantics, implemented invariants, explicit domain gaps, integration ownership, and acceptance gates. It is the source for distinguishing shipped simulation behavior from the ecology and observer-computation roadmap.
 
+**Enter the exhibit:** [The Living Field Station](https://trentbest.github.io/SingularityBunnies/) is the first-person Pages experience. Its implementation contract and current browser/native boundary are documented in [docs/EXHIBIT.md](docs/EXHIBIT.md).
+
 ## Current implementation
 
 The current headless vertical slice provides:
@@ -30,7 +32,7 @@ This is still an initial ecology model, not a complete ecosystem. Habitat resour
 ## Design boundaries
 
 - **Simulation owns:** rabbit identity and state, population lifecycle, behavior rules, habitat interactions, deterministic time advancement, simulation telemetry, and scenario semantics.
-- **Renderer / Visualize own:** observer-relative representation policy, presentation frames, visualization tooling, and their respective GPU boundaries. The optional `integrations/SingularityBunnies.RendererAdapter` project reuses Renderer Event Horizon selection to classify immutable rabbit snapshots for an observer; it does not change simulation cadence or add per-rabbit FSMs. Visualize's `development` source now provides a reusable `Visualizer` contract and deterministic CPU/static-SVG backend, plus a Renderer-to-Visualize frame adapter. That source currently targets .NET 10 and is not packable; it must remain a separate host/workspace integration rather than a dependency of the simulation core, which now also targets .NET 10.
+- **Renderer / Visualize own:** observer-relative representation policy, presentation frames, visualization tooling, and their respective GPU boundaries. The optional `integrations/SingularityBunnies.RendererAdapter` project reuses Renderer Event Horizon selection to classify immutable rabbit snapshots for an observer; it does not change simulation cadence or add per-rabbit FSMs. Visualize's `development` source provides a reusable `Visualizer` contract and deterministic CPU/static-SVG backend, plus a Renderer-to-Visualize frame adapter. That source currently targets .NET 10 and is not packable; it must remain a separate host/workspace integration rather than a dependency of the simulation core, which now also targets .NET 10.
 - **StoryBuilder owns:** experience composition, visitor journey, world lore, and narrative framing. It must distinguish implemented simulation facts from proposed or fictional exhibit elements.
 - **Workshop host owns:** application hosting and integration. The simulation core remains independently testable and headless.
 
