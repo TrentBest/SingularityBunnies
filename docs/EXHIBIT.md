@@ -1,6 +1,6 @@
 # Living Field Station exhibit
 
-**Status:** Browser exhibit implementation on `development`. It is a standalone JavaScript simulation that mirrors the current core's movement, energy/rest hysteresis, age/energy mortality, stable identity, and end-of-tick birth insertion. It is not yet executing the .NET core assembly in WebAssembly and must not be presented as the native core running inside the browser.
+**Status:** Browser exhibit implementation on `development`. It is a standalone JavaScript simulation port that reproduces the broad energy/rest, age/energy mortality, stable-identity, and end-of-tick birth concepts. It is not behaviorally identical to the native core: its movement uses a different 32-bit mixer and is constrained by the meadow boundary, while the native core uses its own 64-bit-derived mixer and unbounded 2D coordinates. It is not executing the .NET core assembly in WebAssembly and must not be presented as the native core running inside the browser.
 
 ## Visitor experience
 
@@ -18,7 +18,7 @@ The exhibit uses 12 founders, capacity 96, seed `0xB01B1E`, reproduction interva
 
 The browser loop is a separate JavaScript implementation, not an execution of the native core. Its current tick sequence is: increment the exhibit tick; capture the population present at tick start; remove rabbits already at maximum age; increment each surviving rabbit's age; apply resting recovery or active energy drain; remove active rabbits whose energy reaches zero; update the rest/resume state; move rabbits that began the tick active (including those that cross into resting during that tick); stage eligible interval births; retain survivors; then append newborns after the starting-population pass. Newborns therefore do not age, move, reproduce, or consume energy on their birth tick. A rabbit that began resting and crosses the resume threshold remains stationary for that recovery tick. Newborns begin at the parent's post-movement position.
 
-The browser's deterministic movement mixer is a compact JavaScript port and is not claimed to be bit-identical to .NET's unsigned 64-bit mixer or floating-point trigonometry. This is a visually interactive exhibit runtime, not a cross-runtime determinism proof.
+The browser's deterministic movement mixer is a compact JavaScript implementation and is not bit-identical to .NET's unsigned 64-bit-derived mixer or floating-point trigonometry. The browser also constrains movement to the meadow bounds; the native core currently advances rabbits on an unbounded 2D plane. These differences are deliberate presentation-scenario behavior, not a cross-runtime determinism proof.
 
 ## Deliberate boundaries
 
