@@ -16,7 +16,7 @@ The exhibit uses 12 founders, capacity 96, seed `0xB01B1E`, reproduction interva
 
 ## Simulation contract
 
-The browser port follows the native core's current tick order: age-limit check; age increment; resting recovery or active energy drain; energy mortality; rest-state transition; deterministic active movement; survivor retention; eligible reproduction staging; and newborn insertion after the starting population pass. Newborns do not advance during their birth tick. Resting rabbits do not move during the recovery tick in which they cross the resume threshold.
+The browser loop is a separate JavaScript implementation, not an execution of the native core. Its current tick sequence is: increment the exhibit tick; capture the population present at tick start; remove rabbits already at maximum age; increment each surviving rabbit's age; apply resting recovery or active energy drain; remove active rabbits whose energy reaches zero; update the rest/resume state; move rabbits that began the tick active (including those that cross into resting during that tick); stage eligible interval births; retain survivors; then append newborns after the starting-population pass. Newborns therefore do not age, move, reproduce, or consume energy on their birth tick. A rabbit that began resting and crosses the resume threshold remains stationary for that recovery tick. Newborns begin at the parent's post-movement position.
 
 The browser's deterministic movement mixer is a compact JavaScript port and is not claimed to be bit-identical to .NET's unsigned 64-bit mixer or floating-point trigonometry. This is a visually interactive exhibit runtime, not a cross-runtime determinism proof.
 
