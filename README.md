@@ -75,7 +75,7 @@ The initial benchmark ladder is 100, 1,000, 10,000, and 100,000 rabbits. These a
 
 ## Roadmap
 
-1. Restore an executing CI validation path and verify the current core slice.
+1. Expand the native ecology model with explicit habitat resources and needs beyond the current energy/rest cycle.
 2. Add habitat resources, food availability, and additional needs beyond the current energy/rest cycle.
 3. Add inheritance and richer population controls while preserving stable identity and reproducibility.
 4. Validate benchmark methodology and record repeatable baseline results before choosing spatial partitioning or more elaborate agent structures.
