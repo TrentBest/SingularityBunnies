@@ -75,10 +75,10 @@ The initial benchmark ladder is 100, 1,000, 10,000, and 100,000 rabbits. These a
 
 ## Roadmap
 
-1. Expand the native ecology model with explicit habitat resources and needs beyond the current energy/rest cycle.
-2. Add habitat resources, food availability, and additional needs beyond the current energy/rest cycle.
-3. Add inheritance and richer population controls while preserving stable identity and reproducibility.
+1. Define habitat-resource ownership, bounded capacity, conservation, and regeneration rules before adding consumption.
+2. Implement food availability, foraging, and explicit needs beyond the current energy/rest cycle with deterministic transition tests.
+3. Add biologically meaningful reproduction and inheritance rules while preserving stable identity, capacity, and reproducibility.
 4. Validate benchmark methodology and record repeatable baseline results before choosing spatial partitioning or more elaborate agent structures.
-5. Coordinate a StoryBuilder exhibit whose interactions expose real simulation state and whose narrative is clearly separated from implemented facts.
+5. Upgrade the exhibit to consume the authoritative native simulation through a separate .NET 10 WebAssembly/host bridge, with parity tests before retiring the JavaScript port.
 
 See [the implementation and scale issue](https://github.com/TrentBest/SingularityBunnies/issues/1) for the work plan.
