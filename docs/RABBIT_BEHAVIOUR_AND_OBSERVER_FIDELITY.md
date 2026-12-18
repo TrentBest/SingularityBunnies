@@ -175,7 +175,7 @@ Benchmark simulation, gesture evaluation, resource ecology, GPU presentation, an
 1. Fix and test the rightward/offscreen movement defect and establish player navigation with the existing host input boundary.
 2. Verify the Bunnies → Renderer observer adapter against current Event Horizon contracts; keep classification separate from behaviour.
 3. Specify and implement resource patch conservation, growth, consumption, and deterministic foraging.
-4. Implement the hierarchical rabbit behaviour model with compact execution data; benchmark FSM_API composition against compact state tables before choosing the runtime representation.
+4. Implement the hierarchical rabbit behavior model through FSM_API. Benchmark its supported runtime representations, processing groups, context/handle lifecycle, and data layout; do not compare it against or substitute a competing FSM engine.
 5. Integrate a small quadruped Gesture fixture, starting with body/head/ears, and use the rabbit as a real Gestures consumer.
 6. Add fidelity promotion/demotion and continuity tests.
 7. Establish CPU population/ecology/gesture baselines, then introduce measured GPU workloads.
