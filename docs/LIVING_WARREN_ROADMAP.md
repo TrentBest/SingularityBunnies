@@ -133,6 +133,8 @@ Production rendering must use Workshop technology, not a new Three.js/Unity shor
 The initial research set supports these modeling directions:
 - European rabbit activity, social groups/hierarchies, freezing/sneaking/sprinting, foot-thump alarms and shared warrens: Agriculture Victoria's [European rabbit profile](https://agriculture.vic.gov.au/biosecurity/pest-animals/established-pest-animal-species/european-rabbit).
 - Warren tunnels/dens/bolt holes, soil and water-table influence, forage and social structure: the [Mammal Society European rabbit profile](https://mammal.org.uk/british-mammals/european-rabbit/).
+- Soil composition affects tunnel dimensions; field measurements identified distinct tunnel types: [Burrow types of the European wild rabbit in southwestern Spain](https://www.tandfonline.com/doi/abs/10.1080/03949370.2010.534318).
+- Rabbits exhibit social contact, grooming, chase/play, jumping and twisting; social interactions can include both affiliative and agonistic behavior: [Rabbit Behavior overview](https://www.sciencedirect.com/topics/veterinary-science-and-veterinary-medicine/rabbit-behavior) and [social housing behavior survey](https://pmc.ncbi.nlm.nih.gov/articles/PMC4307134/).
 - Hindgut fermentation, caecal microbial fermentation, particle sorting and caecotrophy: [Rabbit Basic Science (NCBI/PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7158370/) and the [Merck Veterinary Manual rabbit nutrition reference](https://www.merckvetmanual.com/exotic-and-laboratory-animals/rabbits/nutrition-of-rabbits).
 
 These references are starting points, not a complete species monograph. Add source notes and evidence levels to individual biological rules as they are implemented.
