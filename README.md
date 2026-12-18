@@ -44,7 +44,7 @@ This is still an initial ecology model, not a complete ecosystem. Habitat resour
 2. Keep deterministic simulation rules separable from wall-clock pacing and presentation.
 3. Make all behavior-affecting scenario inputs explicit and reproducible. The current determinism tests establish repeatability for identical inputs on the same runtime/platform; cross-platform bit-identical floating-point movement is not claimed.
 4. Measure before introducing spatial indexes, complex behavior graphs, or per-agent infrastructure.
-5. Keep the core dependency-light. FSM_API or other Workshop packages should be introduced only when their verified contracts provide clear domain value; no heavyweight FSM instance is created per rabbit by default.
+5. Keep the initial population core dependency-light, but do not use that initial slice to constrain the target behavioral architecture. The richer rabbit domain uses FSM_API as its required state authority for each independently meaningful behavioral process and independently evolving body part. Reuse definitions, provide correct per-entity/per-part contexts, and benchmark actual handle/context costs rather than presuming either that every possible handle is affordable or that the hierarchy should be flattened.
 6. Keep documentation honest: planned capabilities are not described as implemented capabilities.
 
 ## Build, test, and benchmark
