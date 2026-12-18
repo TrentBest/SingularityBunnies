@@ -10,6 +10,8 @@ This repository owns simulation behavior. It does not own the rendering engine, 
 
 **Domain map:** [Domain model and implementation map](docs/DOMAIN_MODEL.md) describes the exact current tick semantics, implemented invariants, explicit domain gaps, integration ownership, and acceptance gates. It is the source for distinguishing shipped simulation behavior from the ecology and observer-computation roadmap.
 
+**Rabbit behaviour architecture:** [Rabbit Behaviour, Articulation, and Observer Fidelity](docs/RABBIT_BEHAVIOUR_AND_OBSERVER_FIDELITY.md) defines the intended hierarchical behaviour model, player-awareness bands, FSM_UserIO host boundary, food ecology, Gestures quadruped integration, GPU candidates, and measurable fidelity/scale experiments. It is a design contract and roadmap, not a claim that those capabilities are already implemented.
+
 **Enter the exhibit:** [The Living Field Station](https://trentbest.github.io/SingularityBunnies/) is the first-person Pages experience. Its implementation contract and current browser/native boundary are documented in [docs/EXHIBIT.md](docs/EXHIBIT.md).
 
 ## Current implementation
@@ -81,4 +83,4 @@ The initial benchmark ladder is 100, 1,000, 10,000, and 100,000 rabbits. These a
 4. Validate benchmark methodology and record repeatable baseline results before choosing spatial partitioning or more elaborate agent structures.
 5. Upgrade the exhibit to consume the authoritative native simulation through a separate .NET 10 WebAssembly/host bridge, with parity tests before retiring the JavaScript port.
 
-See [the implementation and scale issue](https://github.com/TrentBest/SingularityBunnies/issues/1) for the work plan.
+See [the implementation and scale issue](https://github.com/TrentBest/SingularityBunnies/issues/1) for the work plan and [rabbit behaviour issue #3](https://github.com/TrentBest/SingularityBunnies/issues/3) for the next observer-reactive ecology/articulation vertical slice.
