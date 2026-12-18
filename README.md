@@ -10,7 +10,7 @@ This repository owns simulation behavior. It does not own the rendering engine, 
 
 **Domain map:** [Domain model and implementation map](docs/DOMAIN_MODEL.md) describes the exact current tick semantics, implemented invariants, explicit domain gaps, integration ownership, and acceptance gates. It is the source for distinguishing shipped simulation behavior from the ecology and observer-computation roadmap.
 
-**Rabbit behaviour architecture:** [Rabbit Behaviour, Articulation, and Observer Fidelity](docs/RABBIT_BEHAVIOUR_AND_OBSERVER_FIDELITY.md) defines the intended hierarchical behaviour model, player-awareness bands, FSM_UserIO host boundary, food ecology, Gestures quadruped integration, GPU candidates, and measurable fidelity/scale experiments. It is a design contract and roadmap, not a claim that those capabilities are already implemented.
+**Rabbit behaviour architecture:** [Rabbit Behaviour, Articulation, and Observer Fidelity](docs/RABBIT_BEHAVIOUR_AND_OBSERVER_FIDELITY.md) defines player-awareness bands, food ecology, FSM_UserIO, Gestures quadruped integration, GPU candidates, and fidelity/scale experiments. [FSM_API Rabbit Hierarchy](docs/FSM_API_RABBIT_HIERARCHY.md) makes the state-machine commitment explicit: the rabbit, each ear, and each independently modelled joint use cooperating FSM_API definitions and handles. These are design contracts and roadmaps, not claims that those capabilities are already implemented.
 
 **Enter the exhibit:** [The Living Field Station](https://trentbest.github.io/SingularityBunnies/) is the first-person Pages experience. Its implementation contract and current browser/native boundary are documented in [docs/EXHIBIT.md](docs/EXHIBIT.md).
 
