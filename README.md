@@ -12,7 +12,7 @@ This repository owns simulation behavior. It does not own the rendering engine, 
 
 **Rabbit behaviour architecture:** [Rabbit Behaviour, Articulation, and Observer Fidelity](docs/RABBIT_BEHAVIOUR_AND_OBSERVER_FIDELITY.md) defines player-awareness bands, food ecology, FSM_UserIO, Gestures quadruped integration, GPU candidates, and fidelity/scale experiments. [FSM_API Rabbit Hierarchy](docs/FSM_API_RABBIT_HIERARCHY.md) makes the state-machine commitment explicit: the rabbit, each ear, and each independently modelled joint use cooperating FSM_API definitions and handles. These are design contracts and roadmaps, not claims that those capabilities are already implemented.
 
-**Enter the exhibit:** [The Living Field Station](https://trentbest.github.io/SingularityBunnies/) is the first-person Pages experience. Its implementation contract and current browser/native boundary are documented in [docs/EXHIBIT.md](docs/EXHIBIT.md).
+**Enter the exhibit:** [The Living Field Station](https://trentbest.github.io/SingularityBunnies/) is the Pages exhibit. Its current startup and interaction verification gap, along with the browser/native boundary, is documented in [docs/EXHIBIT.md](docs/EXHIBIT.md) and tracked by [issue #2](https://github.com/TrentBest/SingularityBunnies/issues/2).
 
 ## Current implementation
 
