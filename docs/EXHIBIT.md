@@ -1,6 +1,6 @@
 # Living Field Station exhibit
 
-**Status:** Browser exhibit implementation on `development`. It is a standalone JavaScript simulation port that reproduces the broad energy/rest, age/energy mortality, stable-identity, and end-of-tick birth concepts. It is not behaviorally identical to the native core: its movement uses a different 32-bit mixer and is constrained by the meadow boundary, while the native core uses its own 64-bit-derived mixer and unbounded 2D coordinates. It is not executing the .NET core assembly in WebAssembly and must not be presented as the native core running inside the browser.
+**Status:** Browser exhibit source exists on `development`, but its current static Pages startup/interaction path is not verified. The deploy workflow copies `site/` directly and does not bundle dependencies, while `site/index.html` currently imports the bare module specifier `three` without an import map. A normal browser cannot resolve that bare specifier in this unbundled static deployment. This is tracked in [issue #2](https://github.com/TrentBest/SingularityBunnies/issues/2). Do not claim the first-person controls work in the deployed exhibit until the approved Workshop rendering stack is wired and the Pages artifact is tested. The existing JavaScript simulation port reproduces broad energy/rest, age/energy mortality, stable-identity, and end-of-tick birth concepts, but is not behaviorally identical to the native core and does not execute the .NET assembly in WebAssembly.
 
 ## Visitor experience
 
