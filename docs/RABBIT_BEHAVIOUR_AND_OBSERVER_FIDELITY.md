@@ -20,9 +20,9 @@ The proving question is not merely how many rabbit meshes can be drawn. It is ho
 
 The simulation model remains authoritative. A browser exhibit or other presentation is a projection of model state, never a second source of truth.
 
-## Behaviour model: hierarchical semantics, compact execution
+## Behaviour model: hierarchical semantics executed by FSM_API
 
-The rabbit behaviour should be described as a hierarchy of cooperating state machines, not one flat enum:
+The rabbit behaviour is to be implemented as a hierarchy of cooperating FSM_API definitions and live handles, not as one flat enum or a custom replacement state-machine runtime. Each rabbit has independent high-level machines for life, motivation, perception, locomotion, and body coordination. Independently behaving ears, head, spine, limbs, and tail can each receive their own FSM_API handles and part contexts. Shared definitions are reused across the population; each handle is an individual live state machine. The detailed, verified API mapping and topology are specified in [FSM_API Rabbit Hierarchy](FSM_API_RABBIT_HIERARCHY.md).
 
 ```text
 Rabbit
@@ -63,7 +63,7 @@ This is a semantic model, not a requirement to allocate a heavyweight object gra
 3. packed per-rabbit/per-joint state in structure-of-arrays storage;
 4. hybrid execution where only selected near-observer rabbits instantiate richer stateful articulation.
 
-The sweet spot must be measured. Do not prematurely flatten the domain, but do not assume that one heap-allocated FSM object per body part is viable for 100k+ animals. Shared immutable machine definitions, stable rabbit identity, compact mutable state, and observer-driven promotion allow the conceptual hierarchy to remain expressive without forcing every distant rabbit to pay the full cost.
+The sweet spot must be measured. Do not prematurely flatten the domain, but do not assume either that a full FSM_API handle per body part is too expensive or that it is cheap at 100k+ animals. Reuse definitions, give each live machine the correct caller-owned context, and measure the string-backed and integer-backed FSM_API paths, processing cadence, and observer-driven fidelity strategies. The full per-ear/per-joint hierarchy is an explicit experiment, not something to flatten before benchmarking.
 
 ### Independent body-part behaviour
 
