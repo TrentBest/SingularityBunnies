@@ -24,3 +24,25 @@ jobs:
         run: dotnet test tests/SingularityBunnies.RendererAdapter.Tests/SingularityBunnies.RendererAdapter.Tests.csproj --configuration Release
       - name: Build benchmark harness
         run: dotnet build benchmarks/SingularityBunnies.Benchmarks/SingularityBunnies.Benchmarks.csproj --configuration Release
+
+  population-benchmark:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: development
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Run population scale ladder
+        run: dotnet run --configuration Release --project benchmarks/SingularityBunnies.Benchmarks/SingularityBunnies.Benchmarks.csproj -- 100 1000 10000 100000 | tee population-benchmark.log
+      - name: Retain benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: population-benchmark-${{ github.run_id }}
+          path: population-benchmark.log
+          if-no-files-found: error
+          retention-days: 90
