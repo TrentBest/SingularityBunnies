@@ -93,6 +93,12 @@ Use FSM_API processing groups to separate semantic cadence, for example:
 
 The host owns the simulation clock and calls the owned FSMRuntime.Update(integerGroupID) at declared deterministic boundaries. Positive process rates reduce evaluation frequency but do not create independent clocks. Event-driven (0) machines advance only through explicit, ordered events/manual update paths. Group IDs and FSM/state IDs remain integer values end-to-end.
 
+### Staggering a large cohort across host frames
+
+For one logical behavior class that must be spread across frames, register a small fixed set of equivalent FSM_API definitions with distinct integer FSM IDs, assigning each definition to its own integer processing group. Reuse each cohort definition across many rabbit handles; do not create one definition per rabbit. Assign each rabbit's handle to a cohort using its stable rabbit ID, so compaction cannot reshuffle membership. The host advances one cohort group per frame in deterministic round-robin order. The handle remains registered between calls, preserving its authoritative FSM state while that cohort is not selected.
+
+With `G` cohort groups and `processRate = -1`, each rabbit's cohort is serviced once every `G` host frames. A positive process rate `N` means every Nth update call for that group, so the effective cadence is `G × N` host frames when the host calls one group per frame. `processRate = 0` remains manual/event-driven. This is an FSM_API processing-group policy, not a Bunnies-local scheduler or a second clock. The integration fixture and benchmark harness exercise four groups with rates -1 and 4; live rabbit handles have not yet been migrated.
+
 Do not use IStateContext.IsValid to pause one part when the same context is shared by other handles; it suspends all handles sharing that object. Per-part contexts permit per-part eligibility, but invalidity retains registered handles. Explicit handle removal/recreation is a separate lifecycle operation and must be tested for continuity and allocation cost.
 
 ## Fidelity tiers without abandoning FSM_API
