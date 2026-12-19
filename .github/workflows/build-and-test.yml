@@ -29,6 +29,8 @@ jobs:
         run: dotnet test tests/SingularityBunnies.Core.Tests/SingularityBunnies.Core.Tests.csproj --configuration Release
       - name: Test Renderer observation adapter
         run: dotnet test tests/SingularityBunnies.RendererAdapter.Tests/SingularityBunnies.RendererAdapter.Tests.csproj --configuration Release
+      - name: Test Gestures consumer adapter
+        run: dotnet test tests/SingularityBunnies.GesturesAdapter.Tests/SingularityBunnies.GesturesAdapter.Tests.csproj --configuration Release
       - name: Build benchmark harness
         run: dotnet build benchmarks/SingularityBunnies.Benchmarks/SingularityBunnies.Benchmarks.csproj --configuration Release
 
