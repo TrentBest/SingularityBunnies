@@ -153,7 +153,7 @@ public sealed class RabbitPopulation
     private long _totalWanderingRabbitTicks;
     private long _totalRestingRabbitTicks;
 
-    private const int BehaviorFsmIdBase = 1_000;
+    private const int BehaviorFsmIdBase = 0;
     private const int WanderingStateId = 0;
     private const int RestingStateId = 1;
 
