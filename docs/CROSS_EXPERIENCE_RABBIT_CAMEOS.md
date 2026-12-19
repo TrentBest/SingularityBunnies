@@ -12,7 +12,7 @@ The first proposed consumer is Singularity Stadium: a small number of rabbits ma
 
 - **SingularityBunnies:** rabbit identity, life/behaviour, population state, attention, selected motion procedure, and any reusable cameo actor capability.
 - **StoryBuilder:** authored narrative continuity and the provenance-backed visitor discovery fact. A bare URL load is not proof of a meaningful visit or discovery.
-- **Experiences:** canonical ExperienceManifest and the portable domain roots/capabilities that compose the destination. Bunnies must not create a second Experience manifest or catalogue.
+- **Repository / FSM_COS:** the Experience's canonical portable manifest and immutable artifact publication live in the Repository path; FSM_COS resolves the exact portable closure and composes it. The destination manifest declares the optional Bunnies capability/root. Bunnies must not create a second Experience manifest or catalogue.
 - **Host (AnyApp/WebApp/MyVR/ServerApp/ConsoleApp as applicable):** manifest resolution, trust, permissions, visitor session, the discovery fact's verified availability, accessibility preferences, lifecycle, and content loading.
 - **Destination Experience / Singularity City:** local placement, safe spawn points, coordinate frame, access zones, local scene revision, and whether cameos are enabled.
 - **FSM_API:** rabbit behaviour/lifecycle state. Gestures supplies reusable selected movement procedures. Physics owns physical contact, collision, and achieved movement. Renderer/Visualize own representation and manifestation.
@@ -22,7 +22,7 @@ The visitor discovery signal should cross the host boundary as an eligibility/pr
 ## Intended lifecycle
 
 1. StoryBuilder/host records an actual discovery event with provenance and the visitor-continuity scope.
-2. The destination's ExperienceManifest opts into the rabbit cameo capability. No opt-in means no cameo.
+2. The destination's published portable Experience manifest opts into the rabbit cameo capability; Repository provides the immutable artifact identity and FSM_COS resolves the exact closure. No opt-in means no cameo.
 3. The host validates the discovery fact, destination capability closure, permissions, accessibility settings, and runtime availability.
 4. The destination supplies safe, revisioned placement points in an explicit coordinate frame. Bunnies never chooses arbitrary world coordinates or teleports into the pitch.
 5. Bunnies creates or resumes a small bounded set of independently identified rabbit actors. Their FSM_API attention/behaviour state and procedure phase remain continuous across visibility/fidelity changes.
