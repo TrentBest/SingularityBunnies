@@ -19,6 +19,22 @@ const { PNG } = require('pngjs');
     await page.waitForSelector('#world canvas', { timeout: 15000 });
     await page.waitForTimeout(1800);
 
+    const stressControls = await page.evaluate(() => ({
+      capacity: document.querySelector('#capacity')?.textContent,
+      add100: !!document.querySelector('[data-add-rabbits="100"]'),
+      available: document.querySelector('#stationAvailable')?.textContent
+    }));
+    if (stressControls.capacity !== '4,096' || !stressControls.add100)
+      throw new Error('Population stress controls did not initialize: ' + JSON.stringify(stressControls));
+    await page.evaluate(() => document.querySelector('[data-add-rabbits="100"]').click());
+    await page.waitForFunction(() => document.querySelector('#pop')?.textContent === '112', { timeout: 10000 });
+    const stressResult = await page.evaluate(() => ({
+      population: document.querySelector('#pop')?.textContent,
+      available: document.querySelector('#stationAvailable')?.textContent
+    }));
+    if (stressResult.population !== '112' || stressResult.available !== '3,984')
+      throw new Error('Population stress action did not update the bounded census: ' + JSON.stringify(stressResult));
+
     const canvasShot = await page.locator('#world canvas').screenshot();
     const png = PNG.sync.read(canvasShot);
     const colors = new Set();
