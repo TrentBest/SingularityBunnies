@@ -245,5 +245,42 @@ public sealed class RabbitPopulationTests
         Assert.That(snapshot[3].Id, Is.EqualTo(4));
     }
 
+    [Test]
+    public void WanderingTurnsContinuouslyWithinConfiguredAngularRate()
+    {
+        const double maximumTurn = 0.02d;
+        var scenario = new PopulationScenario(
+            capacity: 1,
+            seed: 0xB01B1E,
+            energyDrainPerTick: 0f,
+            movementDistancePerTick: 1d,
+            minimumWanderLegTicks: 1_000,
+            maximumWanderLegTicks: 1_000,
+            maximumTurnRadiansPerTick: maximumTurn);
+        var population = new RabbitPopulation(scenario);
+        population.AddRabbit();
+
+        population.Advance();
+        var first = population.CaptureSnapshot()[0];
+        population.Advance();
+        var second = population.CaptureSnapshot()[0];
+
+        double firstHeading = Math.Atan2(first.Y, first.X);
+        double secondHeading = Math.Atan2(second.Y - first.Y, second.X - first.X);
+        double turn = Math.Atan2(Math.Sin(secondHeading - firstHeading), Math.Cos(secondHeading - firstHeading));
+
+        Assert.That(Math.Abs(turn), Is.LessThanOrEqualTo(maximumTurn + 0.000001d));
+        Assert.That(Math.Sqrt(second.X * second.X + second.Y * second.Y), Is.GreaterThan(1d));
+    }
+
+    [Test]
+    public void ScenarioRejectsInvalidWanderParameters()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, minimumWanderLegTicks: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, minimumWanderLegTicks: 20, maximumWanderLegTicks: 19));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, maximumTurnRadiansPerTick: 0d));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, maximumTurnRadiansPerTick: double.NaN));
+    }
+
 
 }
