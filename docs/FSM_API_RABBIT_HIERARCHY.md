@@ -12,21 +12,24 @@
 - Higher-level rabbit behaviour coordinates lower-level body-part machines through explicit shared domain context and typed intent/state data.
 - Reusable FSM definitions serve many live rabbit instances. A definition is not a rabbit; a handle is a live stateful instance.
 
-The rabbit is a stress test of FSM_API composition, processing groups, process rates, instance counts, context sharing, lifecycle management, and—where appropriate—the integer-backed runtime. The complexity is intentional. Measure the real cost rather than avoiding the requested architecture in advance.
+The rabbit is a stress test of FSM_API composition, processing groups, process rates, instance counts, context sharing, and lifecycle management. **The integer-backed FSM_API runtime is the production target**, not a later optional experiment. Measure the real cost rather than avoiding the requested architecture in advance. The source-verified integration contract is [Integer-Backed FSM_API Integration](INTEGER_FSM_API_INTEGRATION.md).
 
 ## Verified FSM_API contracts
 
-The current FSM_API development source establishes:
+The inspected FSM_API `development` source establishes the integer-backed production path:
 
-1. FsmApi.Create.CreateFiniteStateMachine(name, processRate, processingGroup) creates a fluent string-backed definition builder.
-2. FSMBuilder.State(...), WithInitialState(...), Transition(...), and BuildDefinition() define and register state machines.
-3. FsmApi.Create.CreateInstance(fsmName, context, processingGroup) creates a live FSMHandle bound to a caller-owned IStateContext.
-4. Multiple handles may reference the same context object. Each handle maintains its own current FSM state.
-5. FsmApi.Interaction.Update(processingGroup) advances registered string-backed instances in that group. Process rate -1 means every group update, 0 means event/manual only, and positive N means every Nth group update. These are host-update-call semantics, not wall-clock timers.
-6. IStateContext.IsValid is a computation-eligibility gate shared by every handle referencing that context. It suspends computation; it does not unregister or destroy handles.
-7. The separate integer-backed API offers integer FSM/state/group identities, FSMBuilderInt, FSMHandleInt, and FSMRuntime/IntegerBacked.FsmApi execution. It is a distinct representation, not an automatic accelerator for the string-backed runtime.
+1. `TheSingularityWorkshop.FSM_API.IntegerBacked.FSMBuilderInt` builds definitions using integer FSM IDs, state IDs, and processing-group IDs.
+2. `BuildDefinition()` returns an integer-backed `FSM`; registration is explicit through `FSMRuntime.Register(definition, processingGroupID)`.
+3. `FSMRuntime.CreateInstance(fsmID, context)` creates a live `FSMHandleInt` bound to a caller-owned `IStateContext`.
+4. `FSMHandleInt.CurrentStateID` is the authoritative current-state identity; integer IDs remain integers through execution.
+5. `FSMRuntime.Update(processingGroupID)` advances definitions in that group. Process rate -1 means every group update, 0 means manual/event-driven, and positive N means every Nth group update. These are host-update-call semantics, not wall-clock timers.
+6. `IStateContext` inherits `IContext`, so every context supplies `Name` and `IsValid`. Invalidity suspends every handle sharing that context; it does not unregister or destroy handles.
+7. `FSMRuntime` can be instantiated per population/test fixture. Prefer this over the integer facade's process-wide static runtime when simulation isolation is required.
+8. Integer FSM/state IDs are direct array indexes, bounded by `FSM.MaximumSupportedArrayIndex` (1,048,575). This is not a live-handle or rabbit-count guarantee; measure actual runtime cost.
 
-Canonical source: https://github.com/TrentBest/FSM_API — especially FSM_API/FSM_API.Create.cs, FSM_API/FSM_API.Interaction.cs, FSM_API/FSMBuilder.cs, FSM_API/FSMHandle.cs, FSM_API/IStateContext.cs, and FSM_API/IntegerBacked/.
+The currently published NuGet 1.0.13 package is not the integer-backed 2.0 development API. Bunnies must consume the actual FSM_API source at a pinned development revision until an explicitly authorized package release makes the integer API available.
+
+Canonical source: [FSM_API development](https://github.com/TrentBest/FSM_API/tree/development), inspected at [b9ba716](https://github.com/TrentBest/FSM_API/commit/b9ba716eeace39b1f6ebcfa5e29b0c605536d418), especially `FSM_API/IntegerBacked/FSMBuilderInt.cs`, `FSM_API/IntegerBacked/FSMRuntime.cs`, `FSM_API/IntegerBacked/FSMHandleInt.cs`, `FSM_API/IStateContext.cs`, and `FSM_API/IContext.cs`.
 
 ## Rabbit context topology
 
@@ -88,7 +91,7 @@ Use FSM_API processing groups to separate semantic cadence, for example:
 - Bunnies.Articulation: ears, head, spine, tail, and limb procedures.
 - Bunnies.Observed: elevated near-field detail, if API scheduling and measured cost support a distinct group.
 
-The host owns the simulation clock and calls FsmApi.Interaction.Update(group) at declared deterministic boundaries. Positive process rates reduce evaluation frequency but do not create independent clocks. Event-driven (0) machines advance only through explicit, ordered events/manual update paths.
+The host owns the simulation clock and calls the owned FSMRuntime.Update(integerGroupID) at declared deterministic boundaries. Positive process rates reduce evaluation frequency but do not create independent clocks. Event-driven (0) machines advance only through explicit, ordered events/manual update paths. Group IDs and FSM/state IDs remain integer values end-to-end.
 
 Do not use IStateContext.IsValid to pause one part when the same context is shared by other handles; it suspends all handles sharing that object. Per-part contexts permit per-part eligibility, but invalidity retains registered handles. Explicit handle removal/recreation is a separate lifecycle operation and must be tested for continuity and allocation cost.
 
@@ -120,13 +123,13 @@ The CPU/FSM_API implementation remains the behavioural correctness reference. GP
 
 ## First implementation slice
 
-1. Add the FSM_API package dependency only after confirming the intended published package/version and compatible target framework; do not publish or change FSM_API's version as part of this consumer task.
+1. Consume the pinned FSM_API development source through a repository-source dependency. Do not claim NuGet 1.0.13 provides the integer runtime, and do not publish or change FSM_API's version as part of this consumer task.
 2. Build one rabbit context and define reusable FSM_API blueprints for life, motivation, perception, locomotion, and body coordination.
 3. Instantiate those definitions for one rabbit, with independent left-ear and right-ear contexts/handles.
 4. Demonstrate awareness: unaware → listening; still body; independently orienting ears; stimulus recedes → settle.
 5. Demonstrate threat escalation: listening → threat → flee, with locomotion and limb FSMs coordinating one hop/bound procedure.
 6. Add deterministic transition-order, per-ID replay, handle lifecycle, and promotion/demotion tests.
-7. Benchmark the string-backed API before adding the integer-backed comparison; then implement the integer-backed fixture through FSM_API's actual integer API.
+7. Make the integer-backed API the first and authoritative implementation. Benchmark real handles/contexts and actual workloads; use string-backed measurements only as an optional comparison.
 8. Scale through the benchmark ladder and publish measured results only after repeatable runs.
 
 ## Guardrails
