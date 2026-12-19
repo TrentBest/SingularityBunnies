@@ -98,6 +98,50 @@ public sealed class RabbitPopulationTests
     }
 
     [Test]
+    public void BirthAccountingSeparatesAttemptsAcceptedAndCapacityRejections()
+    {
+        var scenario = new PopulationScenario(
+            capacity: 3,
+            seed: 31,
+            reproductionIntervalTicks: 1,
+            energyDrainPerTick: 0f,
+            minimumReproductionEnergy: 0f);
+        var population = new RabbitPopulation(scenario);
+        population.AddRabbit();
+
+        population.Advance(2);
+
+        var statistics = population.CaptureStatistics();
+        Assert.That(population.Count, Is.EqualTo(3));
+        Assert.That(statistics.BirthsAttempted, Is.EqualTo(3));
+        Assert.That(statistics.TotalBirths, Is.EqualTo(2));
+        Assert.That(statistics.BirthsRejectedCapacity, Is.EqualTo(1));
+        Assert.That(statistics.BirthsAttempted,
+            Is.EqualTo(statistics.TotalBirths + statistics.BirthsRejectedCapacity));
+    }
+
+    [Test]
+    public void BirthAttemptsAreCountedWhenCapacityIsAlreadyFull()
+    {
+        var scenario = new PopulationScenario(
+            capacity: 1,
+            seed: 32,
+            reproductionIntervalTicks: 1,
+            energyDrainPerTick: 0f,
+            minimumReproductionEnergy: 0f);
+        var population = new RabbitPopulation(scenario);
+        population.AddRabbit();
+
+        population.Advance(4);
+
+        var statistics = population.CaptureStatistics();
+        Assert.That(statistics.BirthsAttempted, Is.EqualTo(4));
+        Assert.That(statistics.TotalBirths, Is.Zero);
+        Assert.That(statistics.BirthsRejectedCapacity, Is.EqualTo(4));
+        Assert.That(population.Count, Is.EqualTo(1));
+    }
+
+    [Test]
     public void NewbornStartsAtItsParentsPosition()
     {
         var population = new RabbitPopulation(2, 7, reproductionIntervalTicks: 2);
