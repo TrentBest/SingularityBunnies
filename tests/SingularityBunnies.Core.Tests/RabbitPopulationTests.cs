@@ -176,6 +176,20 @@ public sealed class RabbitPopulationTests
     }
 
     [Test]
+    public void DefaultLifespanDoesNotRemoveRabbitsAtOneHundredThousandTicks()
+    {
+        var population = new RabbitPopulation(capacity: 1, seed: 0xB01B1E);
+        population.AddRabbit();
+
+        population.Advance(100_001);
+
+        Assert.That(population.Count, Is.EqualTo(1));
+        Assert.That(population.CaptureSnapshot()[0].AgeTicks, Is.EqualTo(100_001));
+        Assert.That(population.CaptureStatistics().AgeDeaths, Is.Zero);
+        Assert.That(population.Scenario.MaximumAgeTicks, Is.EqualTo(int.MaxValue));
+    }
+
+    [Test]
     public void LowEnergyRabbitsRestRecoverAndResumeWandering()
     {
         var scenario = new PopulationScenario(
