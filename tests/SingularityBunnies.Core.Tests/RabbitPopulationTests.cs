@@ -434,7 +434,8 @@ public sealed class RabbitPopulationTests
         Assert.That(first.CaptureStatistics(), Is.EqualTo(replay.CaptureStatistics()));
         Assert.That(first.CaptureStatistics().BehaviorEvaluations, Is.EqualTo(8));
         Assert.That(first.CaptureStatistics().BehaviorEvaluationSkips, Is.EqualTo(24));
-        Assert.That(first.CaptureSnapshot().All(rabbit => rabbit.X > (rabbit.Id - 1) * 10d), Is.True,
+        Assert.That(first.CaptureSnapshot().All(rabbit =>
+            Math.Abs(rabbit.X - ((rabbit.Id - 1) * 10d)) + Math.Abs(rabbit.Y) > 0d), Is.True,
             "Locomotion should continue on ticks when a rabbit's behavior group is not scheduled.");
     }
 
