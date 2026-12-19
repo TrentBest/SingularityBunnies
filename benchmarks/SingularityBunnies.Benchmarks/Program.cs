@@ -12,7 +12,7 @@ internal static class Program
 
         Console.WriteLine("SingularityBunnies population benchmark");
         Console.WriteLine($"Runtime: {Environment.Version}; OS: {Environment.OSVersion}; Processor count: {Environment.ProcessorCount}");
-        Console.WriteLine("Population,ElapsedMs,TicksPerSecond,TickP50Us,TickP95Us,TickP99Us,AllocatedBytes,WorkingSetBytes,FinalCount,RestingCount,WanderingRabbitTicks,RestingRabbitTicks,TotalBirths,TotalDeaths");
+        Console.WriteLine("Population,ElapsedMs,TicksPerSecond,TickP50Us,TickP95Us,TickP99Us,AllocatedBytes,WorkingSetBytes,FinalCount,RestingCount,WanderingRabbitTicks,RestingRabbitTicks,TotalBirths,TotalDeaths,BehaviorFsmUpdates,BehaviorFsmHandleCount");
 
         foreach (int size in sizes)
         {
@@ -56,7 +56,7 @@ internal static class Program
                 $"{Percentile(samplesMicroseconds, 0.50):F3}," +
                 $"{Percentile(samplesMicroseconds, 0.95):F3}," +
                 $"{Percentile(samplesMicroseconds, 0.99):F3}," +
-                $"{allocatedAfter - allocatedBefore},{workingSetBytes},{population.Count},{statistics.RestingCount},{statistics.TotalWanderingRabbitTicks},{statistics.TotalRestingRabbitTicks},{statistics.TotalBirths},{statistics.TotalDeaths}");
+                $"{allocatedAfter - allocatedBefore},{workingSetBytes},{population.Count},{statistics.RestingCount},{statistics.TotalWanderingRabbitTicks},{statistics.TotalRestingRabbitTicks},{statistics.TotalBirths},{statistics.TotalDeaths},{statistics.BehaviorFsmUpdates},{statistics.BehaviorFsmHandleCount}");
         }
 
         RunFsmGroupBenchmark(sizes);
