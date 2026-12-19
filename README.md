@@ -19,9 +19,9 @@ This repository owns simulation behavior. It does not own the rendering engine, 
 The current headless vertical slice provides:
 
 - A fixed-capacity, data-oriented population core using parallel arrays rather than one heap object per rabbit.
-- A validated, immutable `PopulationScenario` that makes capacity, seed, reproduction cadence, maximum age, initial energy, energy drain, minimum reproduction energy, movement distance, rest threshold, resume threshold, and recovery rate explicit inputs.
+- A validated, immutable `PopulationScenario` that makes capacity, seed, reproduction cadence, maximum age, initial energy, energy drain, minimum reproduction energy, movement distance, rest threshold, resume threshold, recovery rate, wander-leg duration bounds, and maximum turn rate explicit inputs.
 - Stable monotonically assigned rabbit IDs and finite-coordinate validation.
-- Fixed-tick advancement with deterministic per-tick direction selection derived from the explicit seed, tick, and stable rabbit ID. This is reproducible but visibly jittery; persistent wander legs and habitat-aware navigation are not yet in the native core.
+- Fixed-tick advancement with persistent per-rabbit heading, seeded wander-leg targets, and shortest-arc turns bounded by a configurable angular rate. Wander-leg state survives compaction and is initialized deterministically for founders and newborns. Habitat-aware navigation and social collision avoidance are not yet in the native core.
 - Energy-driven self-behavior: rabbits wander while active, rest when energy falls to a configured threshold, recover in place, and resume wandering after crossing a separate recovery threshold. The two thresholds provide hysteresis and avoid rapid state-flipping.
 - Basic lifecycle rules: configurable energy drain, maximum age, optional interval-based reproduction during active wandering ticks (not while resting or on the recovery transition tick), and capacity limits.
 - Parent-relative newborn positioning, age-zero newborns, and cumulative birth accounting.
