@@ -1,4 +1,6 @@
 using System;
+using TheSingularityWorkshop.FSM_API;
+using TheSingularityWorkshop.FSM_API.IntegerBacked;
 
 namespace SingularityBunnies.Core;
 
@@ -26,7 +28,9 @@ public sealed class PopulationScenario
         float restRecoveryPerTick = 0.002f,
         int minimumWanderLegTicks = 72,
         int maximumWanderLegTicks = 180,
-        double maximumTurnRadiansPerTick = 0.055)
+        double maximumTurnRadiansPerTick = 0.055,
+        int behaviorProcessGroupCount = 1,
+        int behaviorProcessRate = -1)
     {
         if (capacity <= 0) throw new ArgumentOutOfRangeException(nameof(capacity));
         if (reproductionIntervalTicks < 0) throw new ArgumentOutOfRangeException(nameof(reproductionIntervalTicks));
@@ -52,6 +56,10 @@ public sealed class PopulationScenario
         if (maximumWanderLegTicks < minimumWanderLegTicks) throw new ArgumentOutOfRangeException(nameof(maximumWanderLegTicks));
         if (!double.IsFinite(maximumTurnRadiansPerTick) || maximumTurnRadiansPerTick <= 0d || maximumTurnRadiansPerTick > Math.PI)
             throw new ArgumentOutOfRangeException(nameof(maximumTurnRadiansPerTick));
+        if (behaviorProcessGroupCount <= 0 || behaviorProcessGroupCount > FSM.MaximumSupportedArrayIndex - 1_000 + 1)
+            throw new ArgumentOutOfRangeException(nameof(behaviorProcessGroupCount));
+        if (behaviorProcessRate < -1 || behaviorProcessRate == 0)
+            throw new ArgumentOutOfRangeException(nameof(behaviorProcessRate), "Use -1 for every group update or a positive N for every Nth group update.");
 
         Capacity = capacity;
         Seed = seed;
@@ -67,6 +75,8 @@ public sealed class PopulationScenario
         MinimumWanderLegTicks = minimumWanderLegTicks;
         MaximumWanderLegTicks = maximumWanderLegTicks;
         MaximumTurnRadiansPerTick = maximumTurnRadiansPerTick;
+        BehaviorProcessGroupCount = behaviorProcessGroupCount;
+        BehaviorProcessRate = behaviorProcessRate;
     }
 
     public int Capacity { get; }
@@ -83,6 +93,8 @@ public sealed class PopulationScenario
     public int MinimumWanderLegTicks { get; }
     public int MaximumWanderLegTicks { get; }
     public double MaximumTurnRadiansPerTick { get; }
+    public int BehaviorProcessGroupCount { get; }
+    public int BehaviorProcessRate { get; }
 }
 
 /// <summary>Aggregate population telemetry captured at one simulation tick.</summary>
@@ -101,7 +113,9 @@ public readonly record struct PopulationStatistics(
     float MaximumEnergy,
     int RestingCount,
     long TotalWanderingRabbitTicks,
-    long TotalRestingRabbitTicks)
+    long TotalRestingRabbitTicks,
+    long BehaviorFsmUpdates,
+    int BehaviorFsmHandleCount)
 {
     public long TotalDeaths => AgeDeaths + EnergyDeaths;
 }
@@ -118,7 +132,10 @@ public sealed class RabbitPopulation
     private readonly double[] _x;
     private readonly double[] _y;
     private readonly float[] _energy;
-    private readonly byte[] _resting;
+    private readonly RabbitFsmContext[] _behaviorContexts;
+    private readonly FSMHandleInt[] _behaviorHandles;
+    private readonly FSMRuntime _behaviorRuntime;
+    private long _behaviorFsmUpdates;
     private readonly double[] _heading;
     private readonly double[] _targetHeading;
     private readonly int[] _wanderLegRemaining;
@@ -134,6 +151,10 @@ public sealed class RabbitPopulation
     private long _totalWanderingRabbitTicks;
     private long _totalRestingRabbitTicks;
 
+    private const int BehaviorFsmIdBase = 1_000;
+    private const int WanderingStateId = 0;
+    private const int RestingStateId = 1;
+
     public RabbitPopulation(int capacity, ulong seed, int reproductionIntervalTicks = 0, int maximumAgeTicks = int.MaxValue)
         : this(new PopulationScenario(capacity, seed, reproductionIntervalTicks, maximumAgeTicks))
     {
@@ -147,7 +168,10 @@ public sealed class RabbitPopulation
         _x = new double[scenario.Capacity];
         _y = new double[scenario.Capacity];
         _energy = new float[scenario.Capacity];
-        _resting = new byte[scenario.Capacity];
+        _behaviorContexts = new RabbitFsmContext[scenario.Capacity];
+        _behaviorHandles = new FSMHandleInt[scenario.Capacity];
+        _behaviorRuntime = new FSMRuntime();
+        RegisterBehaviorDefinitions();
         _heading = new double[scenario.Capacity];
         _targetHeading = new double[scenario.Capacity];
         _wanderLegRemaining = new int[scenario.Capacity];
@@ -175,7 +199,9 @@ public sealed class RabbitPopulation
         _x[Count] = x;
         _y[Count] = y;
         _energy[Count] = Scenario.InitialEnergy;
-        _resting[Count] = 0;
+        var context = new RabbitFsmContext(this, id, Count);
+        _behaviorContexts[Count] = context;
+        _behaviorHandles[Count] = _behaviorRuntime.CreateInstance(BehaviorFsmIdBase + (int)(id % Scenario.BehaviorProcessGroupCount), context);
         _heading[Count] = heading;
         _targetHeading[Count] = NormalizeAngle(heading + SignedUnit(Mix(Seed, -1, id)) * (Math.PI * 0.75d));
         _wanderLegRemaining[Count] = LegDuration(Mix(Seed, -2, id));
@@ -229,7 +255,7 @@ public sealed class RabbitPopulation
     {
         var snapshot = new RabbitSnapshot[Count];
         for (int i = 0; i < Count; i++)
-            snapshot[i] = new RabbitSnapshot(_ids[i], _ages[i], _x[i], _y[i], _energy[i], _resting[i] == 0 ? RabbitBehavior.Wandering : RabbitBehavior.Resting)
+            snapshot[i] = new RabbitSnapshot(_ids[i], _ages[i], _x[i], _y[i], _energy[i], GetBehavior(i))
             {
                 HeadingRadians = _heading[i],
                 WanderLegTicksRemaining = _wanderLegRemaining[i]
@@ -241,7 +267,7 @@ public sealed class RabbitPopulation
     public PopulationStatistics CaptureStatistics()
     {
         if (Count == 0)
-            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _birthsAttempted, _birthsRejectedCapacity, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0, _totalWanderingRabbitTicks, _totalRestingRabbitTicks);
+            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _birthsAttempted, _birthsRejectedCapacity, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0, _totalWanderingRabbitTicks, _totalRestingRabbitTicks, _behaviorFsmUpdates, 0);
 
         long totalAge = 0;
         double totalEnergy = 0d;
@@ -254,13 +280,13 @@ public sealed class RabbitPopulation
             totalEnergy += _energy[i];
             minimumEnergy = Math.Min(minimumEnergy, _energy[i]);
             maximumEnergy = Math.Max(maximumEnergy, _energy[i]);
-            if (_resting[i] != 0) restingCount++;
+            if (_behaviorHandles[i].CurrentStateID == RestingStateId) restingCount++;
         }
 
         return new PopulationStatistics(
             _tick, Count, Capacity, _totalBirths, _birthsAttempted, _birthsRejectedCapacity, _ageDeaths, _energyDeaths,
             totalAge / (double)Count, totalEnergy / Count, minimumEnergy, maximumEnergy, restingCount,
-            _totalWanderingRabbitTicks, _totalRestingRabbitTicks);
+            _totalWanderingRabbitTicks, _totalRestingRabbitTicks, _behaviorFsmUpdates, CountBehaviorHandles());
     }
 
     private void AdvanceOneTick()
@@ -275,59 +301,81 @@ public sealed class RabbitPopulation
             if (_ages[i] >= Scenario.MaximumAgeTicks)
             {
                 _ageDeaths++;
+                _behaviorRuntime.RemoveInstance(_behaviorHandles[i]);
                 continue;
             }
 
             int age = _ages[i] + 1;
             float energy = _energy[i];
-            bool resting = _resting[i] != 0;
+            FSMHandleInt handle = _behaviorHandles[i];
+            RabbitFsmContext context = _behaviorContexts[i];
+            bool wasResting = handle.CurrentStateID == RestingStateId;
 
-            bool wasResting = resting;
             if (wasResting)
             {
                 energy = Math.Min(Scenario.InitialEnergy, energy + Scenario.RestRecoveryPerTick);
-                if (energy >= Scenario.ResumeEnergy) resting = false;
+                context.ShouldRest = false;
+                context.ShouldResume = energy >= Scenario.ResumeEnergy;
             }
             else
             {
                 energy -= Scenario.EnergyDrainPerTick;
+                context.ShouldRest = energy <= Scenario.RestThreshold;
+                context.ShouldResume = false;
                 if (energy <= 0f)
                 {
                     _energyDeaths++;
+                    _behaviorRuntime.RemoveInstance(handle);
                     continue;
                 }
-                if (energy <= Scenario.RestThreshold) resting = true;
             }
-
-            // Wandering is deterministic for a given seed, tick, and stable rabbit ID.
-            // Resting rabbits recover in place; the recovery tick itself remains stationary.
-            if (!wasResting)
-            {
-                AdvanceWander(i);
-
-                _x[i] += Math.Cos(_heading[i]) * Scenario.MovementDistancePerTick;
-                _y[i] += Math.Sin(_heading[i]) * Scenario.MovementDistancePerTick;
-            }
-
-            if (wasResting) _totalRestingRabbitTicks++;
-            else _totalWanderingRabbitTicks++;
 
             _ids[write] = _ids[i];
             _ages[write] = age;
             _x[write] = _x[i];
             _y[write] = _y[i];
             _energy[write] = energy;
-            _resting[write] = resting ? (byte)1 : (byte)0;
             _heading[write] = _heading[i];
             _targetHeading[write] = _targetHeading[i];
             _wanderLegRemaining[write] = _wanderLegRemaining[i];
+            _behaviorContexts[write] = context;
+            _behaviorHandles[write] = handle;
+            context.Slot = write;
+            context.WasRestingThisTick = wasResting;
             write++;
+        }
 
-            // Reproduction is an activity performed during a wandering tick; a rabbit that
-            // finishes recovering this tick only becomes eligible on its next active tick.
-            if (!wasResting && !resting && Scenario.ReproductionIntervalTicks > 0 &&
-                age % Scenario.ReproductionIntervalTicks == 0 &&
-                energy >= Scenario.MinimumReproductionEnergy)
+        Count = write;
+
+        // The host advances one FSM_API processing group per simulation tick.
+        // Stable IDs pin handles to cohorts; the FSM_API runtime owns cadence and state.
+        int processingGroup = (int)(_tick % Scenario.BehaviorProcessGroupCount);
+        _behaviorRuntime.Update(processingGroup);
+
+        for (int i = 0; i < Count; i++)
+        {
+            RabbitFsmContext context = _behaviorContexts[i];
+            bool restingAfterFsmUpdate = _behaviorHandles[i].CurrentStateID == RestingStateId;
+
+            if (context.WasRestingThisTick)
+            {
+                _totalRestingRabbitTicks++;
+            }
+            else
+            {
+                // FSM_API updates the wander decision only when this rabbit's cohort is serviced.
+                // Locomotion continues every tick along the most recently selected heading.
+                _x[i] += Math.Cos(_heading[i]) * Scenario.MovementDistancePerTick;
+                _y[i] += Math.Sin(_heading[i]) * Scenario.MovementDistancePerTick;
+                _totalWanderingRabbitTicks++;
+            }
+
+            // Do not reproduce once the energy threshold requests rest, even if this
+            // rabbit's FSM cohort has not yet reached its next scheduled update.
+            if (!context.WasRestingThisTick && !restingAfterFsmUpdate && !context.ShouldRest &&
+                Scenario.ReproductionIntervalTicks > 0 &&
+                _ages[i] % Scenario.ReproductionIntervalTicks == 0 &&
+                _energy[i] >= Scenario.MinimumReproductionEnergy)
             {
                 _birthX[births] = _x[i];
                 _birthY[births] = _y[i];
@@ -335,7 +383,6 @@ public sealed class RabbitPopulation
             }
         }
 
-        Count = write;
         _birthsAttempted += births;
         int actualBirths = Math.Min(births, Capacity - Count);
         _birthsRejectedCapacity += births - actualBirths;
@@ -344,6 +391,65 @@ public sealed class RabbitPopulation
             AddRabbit(_birthX[i], _birthY[i]);
             _totalBirths++;
         }
+    }
+
+    private void RegisterBehaviorDefinitions()
+    {
+        for (int group = 0; group < Scenario.BehaviorProcessGroupCount; group++)
+        {
+            int fsmId = BehaviorFsmIdBase + group;
+            var definition = new FSMBuilderInt(
+                    fsmID: fsmId,
+                    processRate: Scenario.BehaviorProcessRate,
+                    processingGroupID: group)
+                .State(WanderingStateId, onUpdate: state =>
+                {
+                    RabbitFsmContext context = (RabbitFsmContext)state;
+                    context.Population._behaviorFsmUpdates++;
+                    context.Population.AdvanceWander(context.Slot);
+                })
+                .State(RestingStateId, onUpdate: state =>
+                    ((RabbitFsmContext)state).Population._behaviorFsmUpdates++)
+                .WithInitialState(WanderingStateId)
+                .Transition(WanderingStateId, RestingStateId, state => ((RabbitFsmContext)state).ShouldRest)
+                .Transition(RestingStateId, WanderingStateId, state => ((RabbitFsmContext)state).ShouldResume)
+                .BuildDefinition();
+
+            _behaviorRuntime.Register(definition, processingGroupID: group);
+        }
+    }
+
+    private RabbitBehavior GetBehavior(int index) =>
+        _behaviorHandles[index].CurrentStateID == RestingStateId
+            ? RabbitBehavior.Resting
+            : RabbitBehavior.Wandering;
+
+    private int CountBehaviorHandles()
+    {
+        int count = 0;
+        for (int group = 0; group < Scenario.BehaviorProcessGroupCount; group++)
+            count += _behaviorRuntime.GetHandleCount(group);
+        return count;
+    }
+
+    private sealed class RabbitFsmContext : IStateContext
+    {
+        public RabbitFsmContext(RabbitPopulation population, long rabbitId, int slot)
+        {
+            Population = population;
+            RabbitId = rabbitId;
+            Slot = slot;
+            Name = $"rabbit-{rabbitId}";
+        }
+
+        public RabbitPopulation Population { get; }
+        public long RabbitId { get; }
+        public int Slot { get; set; }
+        public bool ShouldRest { get; set; }
+        public bool ShouldResume { get; set; }
+        public bool WasRestingThisTick { get; set; }
+        public string Name { get; set; }
+        public bool IsValid { get; set; } = true;
     }
 
     private void AdvanceWander(int index)
