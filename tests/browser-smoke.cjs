@@ -28,6 +28,10 @@ const { PNG } = require('pngjs');
     if (!passportInitial.available || passportInitial.schema !== 1 || !passportInitial.enabled || !passportInitial.recorded)
       throw new Error('Local Workshop passport did not record the Bunnies visit: ' + JSON.stringify(passportInitial));
     await page.locator('#enter').click();
+    // Entering the field requests pointer lock on the canvas. Release it before
+    // exercising ordinary DOM controls so the browser does not retarget clicks.
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.pointerLockElement === null);
     await page.locator('#journeyToggle').click();
     if (!(await page.locator('#journeyPanel').isVisible()))
       throw new Error('Workshop journey disclosure panel did not open');
