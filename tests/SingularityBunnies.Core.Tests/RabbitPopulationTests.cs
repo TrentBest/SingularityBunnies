@@ -503,6 +503,8 @@ public sealed class RabbitPopulationTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, maximumTurnRadiansPerTick: 0d));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, maximumTurnRadiansPerTick: double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, behaviorProcessGroupCount: 0));
+        Assert.DoesNotThrow(() => new PopulationScenario(1, 1, behaviorProcessGroupCount: 65_536));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, behaviorProcessGroupCount: 65_537));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, behaviorProcessRate: 0));
     }
 
