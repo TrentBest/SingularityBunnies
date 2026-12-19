@@ -9,8 +9,11 @@ namespace SingularityBunnies.GesturesAdapter;
 /// <summary>Explicit procedure intent supplied by the Bunnies behaviour authority.</summary>
 public enum RabbitGestureKind
 {
+    /// <summary>Quiet attention with independent ear response.</summary>
     Listen,
+    /// <summary>Rabbit-specific hindlimb-driven bound.</summary>
     Hop,
+    /// <summary>Alternating forepaw excavation stroke.</summary>
     Dig
 }
 
