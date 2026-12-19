@@ -1,4 +1,5 @@
-using System;\nusing System.Linq;
+using System;
+using System.Linq;
 using NUnit.Framework;
 using SingularityBunnies.Core;
 
