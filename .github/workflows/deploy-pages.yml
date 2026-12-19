@@ -27,6 +27,27 @@ jobs:
           ref: development
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Validate exhibit module bootstrap
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("site/index.html").read_text(encoding="utf-8")
+          match = re.search(r'<script type="module">([\\s\\S]*?)</script>', source)
+          assert match, "Missing exhibit module"
+          module = match.group(1)
+          required = [
+              "const scenario=", "let rabbits=", "function mix(",
+              "let tick=0", "selected=null", "simSpeed=4",
+              "for(let i=0;i<12;i++)", "requestAnimationFrame(animate)"
+          ]
+          missing = [item for item in required if item not in module]
+          if missing:
+              raise SystemExit("Missing exhibit bootstrap elements: " + ", ".join(missing))
+          Path("/tmp/exhibit-module.mjs").write_text(module, encoding="utf-8")
+          PY
+          node --check /tmp/exhibit-module.mjs
       - name: Upload field station
         uses: actions/upload-pages-artifact@v3
         with:
