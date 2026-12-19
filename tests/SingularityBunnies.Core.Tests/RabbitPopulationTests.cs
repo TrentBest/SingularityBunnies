@@ -405,12 +405,47 @@ public sealed class RabbitPopulationTests
     }
 
     [Test]
+    public void BehaviorEvaluationIsStaggeredAcrossStableIdGroupsWhileLocomotionAdvancesEveryTick()
+    {
+        var scenario = new PopulationScenario(
+            capacity: 8,
+            seed: 0xBABB1E,
+            energyDrainPerTick: 0f,
+            movementDistancePerTick: 1d,
+            behaviorEvaluationIntervalTicks: 4);
+        var first = new RabbitPopulation(scenario);
+        var replay = new RabbitPopulation(scenario);
+        for (int i = 0; i < 8; i++)
+        {
+            first.AddRabbit(i * 10d, 0d);
+            replay.AddRabbit(i * 10d, 0d);
+        }
+
+        for (int frame = 1; frame <= 4; frame++)
+        {
+            first.Advance();
+            replay.Advance();
+            var statistics = first.CaptureStatistics();
+            Assert.That(statistics.BehaviorEvaluations, Is.EqualTo(frame * 2));
+            Assert.That(statistics.BehaviorEvaluationSkips, Is.EqualTo(frame * 6));
+        }
+
+        Assert.That(first.CaptureSnapshot(), Is.EqualTo(replay.CaptureSnapshot()));
+        Assert.That(first.CaptureStatistics(), Is.EqualTo(replay.CaptureStatistics()));
+        Assert.That(first.CaptureStatistics().BehaviorEvaluations, Is.EqualTo(8));
+        Assert.That(first.CaptureStatistics().BehaviorEvaluationSkips, Is.EqualTo(24));
+        Assert.That(first.CaptureSnapshot().All(rabbit => rabbit.X > (rabbit.Id - 1) * 10d), Is.True,
+            "Locomotion should continue on ticks when a rabbit's behavior group is not scheduled.");
+    }
+
+    [Test]
     public void ScenarioRejectsInvalidWanderParameters()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, minimumWanderLegTicks: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, minimumWanderLegTicks: 20, maximumWanderLegTicks: 19));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, maximumTurnRadiansPerTick: 0d));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, maximumTurnRadiansPerTick: double.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, behaviorEvaluationIntervalTicks: 0));
     }
 
 
