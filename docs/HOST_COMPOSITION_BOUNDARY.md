@@ -42,7 +42,7 @@ The target is one composition/execution model, not five host-specific copies:
 
 ## Optional cross-Experience content
 
-Optional content such as the proposed [cross-Experience rabbit cameo](CROSS_EXPERIENCE_RABBIT_CAMEOS.md) is a domain capability/portable root consumed through the canonical Experiences manifest. It is not a Bunnies-owned Experience manifest, host manifest, or parallel content loader. StoryBuilder/host provide a provenance-backed visitor discovery fact; the destination opts in and supplies safe local placement; Bunnies supplies the rabbit actor/behaviour capability. This remains a proposal until the exact portable Bunnies MicroBundle closure and 3D/FSM_API/Physics/Renderer consumer path are verified.
+Optional content such as the proposed [cross-Experience rabbit cameo](CROSS_EXPERIENCE_RABBIT_CAMEOS.md) is a domain capability/portable root declared in the destination's published Experience manifest. Repository owns the immutable artifact/publication pointer and FSM_COS resolves the exact portable closure. It is not a Bunnies-owned Experience manifest, host manifest, or parallel content loader. StoryBuilder/host provide a provenance-backed visitor discovery fact; the destination opts in and supplies safe local placement; Bunnies supplies the rabbit actor/behaviour capability. This remains a proposal until the exact portable Bunnies MicroBundle closure and 3D/FSM_API/Physics/Renderer consumer path are verified.
 
 ## Do not conflate these manifests
 
