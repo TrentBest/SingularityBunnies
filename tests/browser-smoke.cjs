@@ -54,6 +54,7 @@ const { PNG } = require('pngjs');
     if (initialPopulation.population !== '36' || initialPopulation.action !== 'RUN STRESS TEST')
       throw new Error('Compact resident population did not initialize: ' + JSON.stringify(initialPopulation));
 
+    await page.evaluate(() => document.querySelector('#stationPanel')?.classList.add('open'));
     await page.locator('#populationAction').click();
     await page.waitForFunction(() => Number(document.querySelector('#pop')?.textContent) > 36, null, { timeout: 10000 });
     const runningState = await page.evaluate(() => ({
