@@ -54,12 +54,80 @@ for(const p of [[-18,4],[-21,8],[18,-13],[22,-17],[13,15],[-4,-23],[25,5]])mound
 for(const z of [-5,3,11,19]){cylinder(scene,0,.9,z,.07,.07,1.8,woodMat,8);sphere(scene,0,1.95,z,.35,.35,.35,mat(0xe0c78b))}
 for(const x of [-8,8])for(const z of [-18,-9,0,9,18]){cylinder(scene,x,1.2,z,.07,.07,2.4,darkMat,8);sphere(scene,x,2.45,z,.19,.19,.19,mat(0xe6d69a))}
 const rabbitBody=mat(0xcbbda4),rabbitCream=mat(0xe1d5bd),innerEar=mat(0xb77f78),eyeMat=new THREE.MeshStandardMaterial({color:0x1c241d,roughness:.35}),tailMat=mat(0xf0e8d9);
-function makeRabbit(id,x,z,energy=1,age=0){const root=new THREE.Group();root.position.set(x,.12,z);const body=sphere(root,0,.42,0,.48,.36,.72,rabbitBody);sphere(root,0,.72,-.48,.32,.31,.32,rabbitCream);sphere(root,-.25,.45,.62,.19,.19,.19,tailMat);for(const s of [-1,1]){const ear=sphere(root,s*.13,1.12,-.55,.105,.43,.1,rabbitCream);ear.rotation.z=s*-.12;const pink=sphere(root,s*.13,1.13,-.47,.052,.31,.035,innerEar);pink.rotation.z=s*-.12;sphere(root,s*.25,.76,-.72,.045,.055,.035,eyeMat)}for(const s of [-1,1])sphere(root,s*.25,.18,.25,.14,.19,.19,rabbitCream);scene.add(root);return{id,x,z,energy,age,resting:false,heading:rand()*Math.PI*2,phase:rand()*6.28,mesh:root,body}}
-const scenario={capacity:96,seed:0xB01B1E,reproductionIntervalTicks:500,maximumAgeTicks:100000,initialEnergy:1,energyDrainPerTick:.0005,minimumReproductionEnergy:.5,movementDistancePerTick:.025,restThreshold:.2,resumeEnergy:.6,restRecoveryPerTick:.002};
-let rabbits=[],nextId=1,tick=0,births=0,ageDeaths=0,energyDeaths=0,simSpeed=4,selected=null;
-for(let i=0;i<12;i++){const a=i/12*Math.PI*2,r=5+rand()*10;rabbits.push(makeRabbit(nextId++,Math.cos(a)*r,Math.sin(a)*r-3))}
-function mix(s,t,id){let v=(s^Math.imul(t|0,0x9e3779b1)^Math.imul(id|0,0x85ebca6b))>>>0;v^=v>>>16;v=Math.imul(v,0x7feb352d);v^=v>>>15;v=Math.imul(v,0x846ca68b);v^=v>>>16;return(v>>>0)/4294967295}
-function step(){tick++;const start=rabbits.length,kept=[],newborns=[];for(let i=0;i<start;i++){const r=rabbits[i];if(r.age>=scenario.maximumAgeTicks){ageDeaths++;scene.remove(r.mesh);continue}r.age++;const wasResting=r.resting;if(wasResting){r.energy=Math.min(scenario.initialEnergy,r.energy+scenario.restRecoveryPerTick);if(r.energy>=scenario.resumeEnergy)r.resting=false}else{r.energy-=scenario.energyDrainPerTick;if(r.energy<=0){energyDeaths++;scene.remove(r.mesh);continue}if(r.energy<=scenario.restThreshold)r.resting=true}if(!wasResting){const angle=mix(scenario.seed,tick,r.id)*Math.PI*2;r.heading+=(angle-r.heading)*.055;const nx=r.x+Math.cos(r.heading)*scenario.movementDistancePerTick,nz=r.z+Math.sin(r.heading)*scenario.movementDistancePerTick;if(Math.abs(nx)<39&&Math.abs(nz)<34){r.x=nx;r.z=nz}r.mesh.position.set(r.x,.12,r.z);r.mesh.rotation.y=-r.heading}if(!wasResting&&!r.resting&&r.age%scenario.reproductionIntervalTicks===0&&r.energy>=scenario.minimumReproductionEnergy)newborns.push([r.x,r.z]);kept.push(r)}rabbits=kept;for(const [x,z] of newborns){if(rabbits.length>=scenario.capacity)break;rabbits.push(makeRabbit(nextId++,x,z));births++}}
+function makeRabbit(id,x,z,energy=1,age=0){
+ const root=new THREE.Group();root.position.set(x,.12,z);
+ const body=sphere(root,0,.42,0,.48,.36,.72,rabbitBody);
+ sphere(root,0,.72,-.48,.32,.31,.32,rabbitCream);
+ sphere(root,-.25,.45,.62,.19,.19,.19,tailMat);
+ for(const side of [-1,1]){
+  const ear=sphere(root,side*.13,1.12,-.55,.105,.43,.1,rabbitCream);ear.rotation.z=side*-.12;
+  const pink=sphere(root,side*.13,1.13,-.47,.052,.31,.035,innerEar);pink.rotation.z=side*-.12;
+  sphere(root,side*.25,.76,-.72,.045,.055,.035,eyeMat);
+ }
+ for(const side of [-1,1])sphere(root,side*.25,.18,.25,.14,.19,.19,rabbitCream);
+ scene.add(root);
+ const heading=rand()*Math.PI*2;
+ return{id,x,z,homeX:x,homeZ:z,energy,age,resting:false,heading,targetHeading:heading+(rand()-.5)*1.8,
+ legTicks:45+Math.floor(rand()*100),phase:rand()*6.28,mesh:root,body};
+}
+function stats(){let resting=0,energy=0;for(const r of rabbits){if(r.resting)resting++;energy+=r.energy}return{count:rabbits.length,resting,mean:rabbits.length?energy/rabbits.length:0}}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2200)}
+function showRabbit(r){selected=r;$('rabbitName').textContent='Rabbit #'+String(r.id).padStart(4,'0');$('rabbitMeta').textContent=(r.resting?'RESTING':'WANDERING')+' / LIVE SNAPSHOT';$('energyText').textContent=Math.round(r.energy*100)+'%';$('energyBar').style.width=(r.energy*100)+'%';$('ageText').textContent=r.age.toLocaleString()+' ticks';$('ageBar').style.width=Math.min(100,r.age/scenario.maximumAgeTicks*100)+'%';$('rabbitNote').textContent=r.resting?'This individual is stationary while its energy reserve recovers.':'This individual is active. Its movement is derived from the scenario seed, tick and stable identity.';$('inspector').classList.add('open')}
+$('closeInspector').onclick=()=>{$('inspector').classList.remove('open');selected=null};$('closeStation').onclick=()=> $('stationPanel').classList.remove('open');
+function updateHud(){const s=stats();$('pop').textContent=s.count;$('births').textContent=births;$('resting').textContent=s.resting;$('tick').textContent=tick.toLocaleString();$('stationPop').textContent=s.count;$('stationBirths').textContent=births;$('stationDeaths').textContent=ageDeaths+energyDeaths;$('stationResting').textContent=s.resting;if(selected&&rabbits.includes(selected))showRabbit(selected);else if(selected){selected=null;$('inspector').classList.remove('open')}}
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
+let yaw=0,pitch=0,locked=false;renderer.domElement.addEventListener('click',()=>{if(!$('intro').classList.contains('hidden'))return;renderer.domElement.requestPointerLock?.()});document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement});document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.35,Math.min(1.35,pitch));camera.rotation.set(pitch,yaw,0,'YXZ')});
+function nearStation(){return camera.position.distanceTo(new THREE.Vector3(-12,1.7,-8))<7}function nearestRabbit(){let best=null,d=5;for(const r of rabbits){const dist=Math.hypot(r.x-camera.position.x,r.z-camera.position.z);if(dist<d){d=dist;best=r}}return best}
+function interact(){const r=nearestRabbit();if(r){showRabbit(r);toast('Observation acquired · Rabbit #'+r.id);return}if(nearStation()){$('stationPanel').classList.toggle('open');return}toast('Move closer to a rabbit or the field station.')}
+$('enter').onclick=()=>{$('intro').classList.add('hidden');renderer.domElement.requestPointerLock?.();toast('Field link established · simulation running')};
+document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{simSpeed=Number(b.dataset.speed);document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',x===b));toast('Simulation rate · '+simSpeed+'×')});
+let last=performance.now(),acc=0,hudTimer=0;function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;acc+=dt*30*simSpeed;let n=0;while(acc>=1&&n<80){step();acc--;n++}const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?9:5)*dt);camera.position.add(move);camera.position.x=Math.max(-39,Math.min(39,camera.position.x));camera.position.z=Math.max(-34,Math.min(34,camera.position.z))}camera.position.y=1.7+Math.sin(now*.002)*.018;for(const r of rabbits){r.mesh.position.y=.12+(r.resting?0:Math.abs(Math.sin(now*.009+r.phase))*.045);r.mesh.rotation.z=r.resting?0:Math.sin(now*.006+r.phase)*.025}const target=nearestRabbit(),prompt=$('prompt');if(target){$('promptText').textContent='OBSERVE RABBIT #'+String(target.id).padStart(4,'0');prompt.classList.add('visible')}else if(nearStation()){$('promptText').textContent='OPEN FIELD CENSUS';prompt.classList.add('visible')}else prompt.classList.remove('visible');if(++hudTimer>12){updateHud();hudTimer=0}renderer.render(scene,camera)}
+requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});updateHud();
+</script></body></htmlfunction angleDelta(from,to){return Math.atan2(Math.sin(to-from),Math.cos(to-from))}
+function step(){
+ tick++;const start=rabbits.length,kept=[],newborns=[];
+ for(let i=0;i<start;i++){
+  const r=rabbits[i];
+  if(r.age>=scenario.maximumAgeTicks){ageDeaths++;scene.remove(r.mesh);continue}
+  r.age++;const wasResting=r.resting;
+  if(wasResting){r.energy=Math.min(scenario.initialEnergy,r.energy+scenario.restRecoveryPerTick);if(r.energy>=scenario.resumeEnergy)r.resting=false}
+  else{r.energy-=scenario.energyDrainPerTick;if(r.energy<=0){energyDeaths++;scene.remove(r.mesh);continue}if(r.energy<=scenario.restThreshold)r.resting=true}
+  if(!wasResting){
+   r.legTicks--;
+   if(r.legTicks<=0){
+    const random=mix(scenario.seed,tick,r.id);
+    r.targetHeading+=((random-.5)*2.0);
+    r.targetHeading=Math.atan2(Math.sin(r.targetHeading),Math.cos(r.targetHeading));
+    r.legTicks=55+Math.floor(mix(scenario.seed,tick+17,r.id)*125);
+   }
+   // A gentle home-range return force prevents unbounded random walks and boundary queues.
+   const homeDx=r.homeX-r.x,homeDz=r.homeZ-r.z,homeDistance=Math.hypot(homeDx,homeDz);
+   let desired=r.targetHeading;
+   if(homeDistance>8){const homeHeading=Math.atan2(homeDz,homeDx);desired+=angleDelta(desired,homeHeading)*Math.min(.72,(homeDistance-8)*.045)}
+   // Short-range personal space prevents rabbits occupying the same point or forming a queue.
+   let repelX=0,repelZ=0;
+   for(let j=0;j<start;j++){if(i===j)continue;const other=rabbits[j],dx=r.x-other.x,dz=r.z-other.z,d2=dx*dx+dz*dz;if(d2>0.001&&d2<2.25){const strength=(1.5-Math.sqrt(d2))/Math.sqrt(d2);repelX+=dx*strength;repelZ+=dz*strength}}
+   if(repelX*repelX+repelZ*repelZ>.0001){const away=Math.atan2(repelZ,repelX);desired+=angleDelta(desired,away)*.38}
+   // Reflect the desired heading away from habitat boundaries before movement.
+   if(r.x>36)desired=Math.atan2(0-r.z,36-r.x);
+   else if(r.x< -36)desired=Math.atan2(0-r.z,-36-r.x);
+   if(r.z>31)desired=Math.atan2(31-r.z,0-r.x);
+   else if(r.z< -31)desired=Math.atan2(-31-r.z,0-r.x);
+   const turn=Math.max(-.055,Math.min(.055,angleDelta(r.heading,desired)));
+   r.heading+=turn;
+   r.x+=Math.cos(r.heading)*scenario.movementDistancePerTick;
+   r.z+=Math.sin(r.heading)*scenario.movementDistancePerTick;
+   r.x=Math.max(-38,Math.min(38,r.x));r.z=Math.max(-33,Math.min(33,r.z));
+   r.mesh.position.set(r.x,.12,r.z);
+   // The model's forward axis is -Z; derive yaw from the actual travel vector.
+   r.mesh.rotation.y=Math.atan2(-Math.cos(r.heading),-Math.sin(r.heading));
+  }
+  if(!wasResting&&!r.resting&&r.age%scenario.reproductionIntervalTicks===0&&r.energy>=scenario.minimumReproductionEnergy)newborns.push([r.x+(rand()-.5)*1.2,r.z+(rand()-.5)*1.2]);
+  kept.push(r);
+ }
+ rabbits=kept;
+ for(const [x,z] of newborns){if(rabbits.length>=scenario.capacity)break;rabbits.push(makeRabbit(nextId++,x,z));births++}
+}
 function stats(){let resting=0,energy=0;for(const r of rabbits){if(r.resting)resting++;energy+=r.energy}return{count:rabbits.length,resting,mean:rabbits.length?energy/rabbits.length:0}}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2200)}
 function showRabbit(r){selected=r;$('rabbitName').textContent='Rabbit #'+String(r.id).padStart(4,'0');$('rabbitMeta').textContent=(r.resting?'RESTING':'WANDERING')+' / LIVE SNAPSHOT';$('energyText').textContent=Math.round(r.energy*100)+'%';$('energyBar').style.width=(r.energy*100)+'%';$('ageText').textContent=r.age.toLocaleString()+' ticks';$('ageBar').style.width=Math.min(100,r.age/scenario.maximumAgeTicks*100)+'%';$('rabbitNote').textContent=r.resting?'This individual is stationary while its energy reserve recovers.':'This individual is active. Its movement is derived from the scenario seed, tick and stable identity.';$('inspector').classList.add('open')}
