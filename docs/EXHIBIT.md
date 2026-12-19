@@ -14,6 +14,12 @@ The browser exhibit's module boundary was repaired in commit `d196a97`; browser 
 - Procedural rabbit silhouettes, meadow, burrows, trees, field station, and perimeter.
 - Simulation speed controls (1x, 4x, 12x) that change fixed simulation ticks per wall-clock second, not the domain rules.
 
+## Rabbit model — current visual slice
+
+The temporary browser exhibit's procedural rabbit now gives each ear an independent pivot. The inner pinna is placed on the forward-facing side of the ear shell (the model's local forward direction is -Z), correcting the prior backward-facing inner surface. The silhouette also has separate forelimb and hindlimb assemblies; the simple exhibit gait moves each pair in coordinated phases, and ears have a small independent idle motion.
+
+**Evidence boundary:** this is a browser-only geometric and presentation improvement. It is not yet the native rabbit articulation model, a Gestures procedure, an FSM_API ear/joint hierarchy, a physically solved gait, or an authoritative simulation behavior. Limb pose is currently a lightweight visual cycle; resting posture, weight transfer, foot contact, joint limits, and observer-driven listening/ear tracking remain future work. The native .NET snapshot still exposes locomotion heading and coarse wandering/resting state only.
+
 ## Exhibit scenario
 
 The exhibit uses 12 founders, capacity 96, seed `0xB01B1E`, reproduction interval 500 age ticks, maximum age 100,000 ticks, initial energy 1, energy drain 0.0005/tick, minimum reproduction energy 0.5, rest threshold 0.2, resume threshold 0.6, and recovery 0.002/tick. The interval is an exhibit-specific configured scenario; the native core's default reproduction interval remains disabled unless configured.
