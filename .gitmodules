@@ -1,3 +1,6 @@
 [submodule "dependencies/FSM_API"]
 	path = dependencies/FSM_API
 	url = https://github.com/TrentBest/FSM_API.git
+[submodule "dependencies/Gestures"]
+	path = dependencies/Gestures
+	url = https://github.com/TrentBest/TheSingularityWorkshop.Gestures.git
