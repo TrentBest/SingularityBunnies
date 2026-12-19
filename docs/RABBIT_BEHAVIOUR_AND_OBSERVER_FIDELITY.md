@@ -65,6 +65,33 @@ Ears are not decorative rigid appendages. Each ear has its own state and motion 
 
 The same principle applies to joints: distinguish desired procedure, constrained/achieved joint state, and presentation transform. A Gesture sample is a requested procedure, not proof that a joint physically achieved it.
 
+## Rabbit procedure consumption and burrow excavation
+
+The Gestures consumer proof is now source-backed:
+
+- `RabbitGestureCatalog.Listen` supplies a settled-body listening procedure with independent ear transforms.
+- `RabbitGestureCatalog.Hop` supplies the rabbit-specific gather → hindlimb launch → flight → forepaw-first contact request → settle sequence.
+- `RabbitGestureCatalog.Dig` supplies an alternating forepaw brace/reach/rake/release/reset stroke.
+- `SingularityBunnies.GesturesAdapter` accepts a procedure choice from the behaviour authority, evaluates it with the stable `RabbitSnapshot.Id`, and diagnoses missing transform identities for the concrete rig vocabulary.
+
+The identity seed is not a per-frame random input. It supplies a repeatable movement fingerprint per named transform, so two rabbits can perform the same procedure with subtly different translation excursions while replaying consistently regardless of population iteration order. The ranges remain authored and bounded; tune them against the actual model and observer distance rather than assuming arbitrary noise looks natural.
+
+### Digging must produce a warren, not a disappearing mesh
+
+A rabbit enters a Bunnies-owned digging behaviour when its motivation and target permit it. FSM_API owns that state and interruption lifecycle. While digging:
+
+1. The behaviour authority selects and repeats the `rabbit.dig` stroke at an explicit cadence.
+2. The consumer adapter maps forepaw, forelimb, shoulder, spine, head, hindpaw, ear, and tail channels onto the actual rabbit asset.
+3. The habitat/Physics layer evaluates paw contact and soil interaction, then updates persistent excavation state.
+4. A burrow entrance and tunnel volume emerge from accumulated valid excavation, with soil displaced/removed accounted for by the environment model.
+5. The rabbit's digging state may pause or end when interrupted, exhausted, blocked, or when the target excavation goal is met. The burrow persists independently of the rabbit's current animation.
+
+The Gesture does not dig a tunnel by itself. It does not move terrain, create a hole, or prove contact. Do not animate the rabbit below the surface as a substitute for excavation. Tunnel geometry, soil displacement, structural stability, navigation through the tunnel, and entry/exit transitions require explicit habitat and Physics contracts.
+
+### Integration maturity
+
+The native adapter and its deterministic tests are a first consumer proof. They are not yet live FSM_API-driven articulation, an asset-specific rig adapter, Physics-backed excavation, or browser exhibit integration. The Pages browser loop remains separate from the native .NET simulation and currently does not consume the native Gestures adapter. Keep this evidence boundary explicit until one authoritative native/browser path is connected.
+
 ## Observer-relative behavioural zones
 
 Use Renderer Event Horizon selection as an input to a Bunnies observer policy, not as an excuse to stop the simulation. The policy combines distance, visibility/occlusion where available, stimulus salience, and hysteresis. Exact distances and update rates are scenario parameters to be calibrated, not hard-coded biological claims.
