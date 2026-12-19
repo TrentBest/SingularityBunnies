@@ -16,7 +16,7 @@ public sealed class PopulationScenario
         int capacity,
         ulong seed,
         int reproductionIntervalTicks = 0,
-        int maximumAgeTicks = 100_000,
+        int maximumAgeTicks = int.MaxValue,
         float initialEnergy = 1f,
         float energyDrainPerTick = 0.0005f,
         float? minimumReproductionEnergy = null,
