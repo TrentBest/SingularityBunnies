@@ -130,7 +130,7 @@ public sealed class RabbitPopulation
     private long _totalWanderingRabbitTicks;
     private long _totalRestingRabbitTicks;
 
-    public RabbitPopulation(int capacity, ulong seed, int reproductionIntervalTicks = 0, int maximumAgeTicks = 100_000)
+    public RabbitPopulation(int capacity, ulong seed, int reproductionIntervalTicks = 0, int maximumAgeTicks = int.MaxValue)
         : this(new PopulationScenario(capacity, seed, reproductionIntervalTicks, maximumAgeTicks))
     {
     }
