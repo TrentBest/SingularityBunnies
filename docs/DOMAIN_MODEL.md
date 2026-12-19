@@ -23,7 +23,7 @@ The core remains headless and does not depend on Renderer or Visualize. The Rend
 | Space | Two-dimensional finite `double` coordinates. `PopulateHabitat` deterministically seeds an area-uniform circular footprint using stable IDs and the scenario seed; it validates capacity and coordinate bounds before adding any rabbits. This is geometric initialization, not habitat suitability or resource modeling. Each rabbit stores a persistent heading, target heading, and remaining wander-leg ticks. `RabbitSnapshot.HeadingRadians` exposes the authoritative current heading in the same world plane so presentation adapters can orient the body along its travel direction; it is not an articulated head/ear/joint pose. Seeded per-ID/per-tick variation selects a new target only when a leg expires; shortest-arc turning is clamped by the configured maximum angular rate. Active rabbits move one configured step along the updated heading. This provides deterministic, continuous wandering, not yet home-range navigation, collision avoidance, or habitat-aware locomotion. Resting rabbits recover in place. |
 | Time | Explicit fixed-tick advancement. No wall-clock dependency in the core. |
 | Behavior | `Wandering` and `Resting`. Energy drain applies to active ticks; resting ticks recover energy. Separate rest/resume thresholds provide hysteresis. |
-| Reproduction | Optional age-interval event during an active wandering tick, subject to minimum energy and remaining capacity. A newborn starts at the parent's post-movement position with age zero and initial energy. |
+| Reproduction | Optional age-interval event during an active wandering tick, subject to minimum energy. Telemetry distinguishes `BirthsAttempted`, accepted `TotalBirths`, and `BirthsRejectedCapacity`; every eligible reproduction event is counted even when the population is full. A newborn starts at the parent's post-movement position with age zero and initial energy. |
 | Mortality | Energy death when active-tick drain reaches zero or below; age death when the rabbit has already reached its configured maximum age at the start of a tick. The default maximum is `int.MaxValue`, so ordinary scenarios do not silently age out at 100,000 ticks; finite age limits remain explicit scenario choices. |
 | Observation | Immutable per-rabbit snapshots expose stable ID, age, position, energy, behavior, and the current normalized world-plane locomotion heading; aggregate statistics are captured on request, outside the update loop. |
 | Storage | Fixed-capacity parallel arrays. No per-rabbit heap object or per-rabbit FSM is created by the core. |
@@ -55,7 +55,7 @@ This is not yet a live FSM_API-driven articulation hierarchy, a concrete asset/r
 - Population count never exceeds configured capacity.
 - Stable IDs are not reused after death or compaction.
 - A snapshot reports the current authoritative state; presentation does not mutate it.
-- Birth totals count newborns actually admitted within capacity.
+- `BirthsAttempted` counts every eligible reproduction event; `TotalBirths` counts newborns actually admitted; `BirthsRejectedCapacity` counts attempts rejected only because no capacity remained. Therefore attempted = accepted + capacity-rejected for this current single rejection cause.
 - Age and energy deaths are tracked separately; total deaths is their sum.
 - Identical seed, scenario, initial additions, and tick sequence are covered for repeatability on the same runtime/platform.
 - Cross-platform bit-identical floating-point movement is not claimed.
