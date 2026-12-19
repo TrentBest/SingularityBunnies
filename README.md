@@ -52,6 +52,12 @@ This is still an initial ecology model, not a complete ecosystem. Habitat resour
 5. Keep the initial population core dependency-light, but do not use that initial slice to constrain the target behavioral architecture. The richer rabbit domain uses FSM_API as its required state authority for each independently meaningful behavioral process and independently evolving body part. Reuse definitions, provide correct per-entity/per-part contexts, and benchmark actual handle/context costs rather than presuming either that every possible handle is affordable or that the hierarchy should be flattened.
 6. Keep documentation honest: planned capabilities are not described as implemented capabilities.
 
+## Workshop-native CPU composition proof
+
+The [visualize-proof workflow](.github/workflows/visualize-proof.yml) composes the current native .NET 10 population with the Workshop's `development` sources. It captures rabbit snapshots (including stable IDs and normalized headings), applies the Bunnies observer policy backed by Renderer Event Horizons, adapts a source-provenanced `RenderFrame` through Visualize's `RendererFrameAdapter`, and emits a deterministic field-map SVG plus a JSON provenance manifest through `SvgVisualizerBackend`.
+
+The proof passed on commit `745e74caa2dc260895ec427263d880d56319419d` in [Actions run 50436583370](https://github.com/TrentBest/SingularityBunnies/actions/runs/50436583370). Its artifact is `bunnies-renderer-visualize-proof-50436583370`. This verifies the native snapshot → Renderer → Visualize CPU/SVG handoff. It is not an interactive 3D browser surface, GPU presentation, or a benchmark. The browser-hosted production path remains tracked in [Visualize #62](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/62) and Bunnies [issue #2](https://github.com/TrentBest/SingularityBunnies/issues/2).
+
 ## Build, test, and benchmark
 
 Requires the .NET 10 SDK.
