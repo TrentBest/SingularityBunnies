@@ -66,7 +66,8 @@ var wanderingMaterialId = new RenderResourceId(wanderingMaterialIdValue);
 var restingMaterialId = new RenderResourceId(restingMaterialIdValue);
 
 var catalog = new VisualizerResourceCatalog();
-catalog.SetGeometry(new VisualizerResourceId(geometryIdValue), CreateRabbitSilhouette());
+var rabbitGeometry = CreateRabbitSilhouette();
+catalog.SetGeometry(new VisualizerResourceId(geometryIdValue), rabbitGeometry);
 catalog.SetMaterial(
     new VisualizerResourceId(wanderingMaterialIdValue),
     new VisualizerMaterial(1, new Vector4(0.62f, 0.78f, 0.60f, 1f)));
@@ -97,7 +98,7 @@ foreach (var observation in observations)
         geometryId,
         material,
         transform,
-        indexCount: 60,
+        indexCount: rabbitGeometry.Indices.Count,
         firstIndex: 0,
         baseVertex: 0,
         observation.Representation,
