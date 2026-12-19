@@ -100,6 +100,8 @@ Document the level of abstraction, assumptions, sources and validation gaps. Thi
 ## FSM_API hierarchy
 
 FSM_API is the state authority for rabbit behavior. Use cooperating definitions and independently owned handles/contexts where independent state is justified. Candidate behavioral domains include:
+
+**Implemented baseline on `development`:** each live rabbit now owns one integer-backed FSM_API handle for the Wandering/Resting behavior process. Stable rabbit IDs assign handles to reusable processing-group definitions; the host advances one group per tick, with configurable process rate. This removes the former array-backed resting-state authority. The complete hierarchy below remains roadmap work; do not present motivation, perception, social, burrow, or body-part FSMs as shipped.
 - life-stage and development;
 - motivation and needs;
 - perception, attention and threat response;
@@ -143,7 +145,7 @@ These references are starting points, not a complete species monograph. Add sour
 
 1. Establish the FSM_Dungeon adapter: one warren, tunnel, chamber and rabbit enter/exit path; produce a stable snapshot.
 2. Demonstrate X-ray/cutaway from the same snapshot without mutating simulation.
-3. Complete one rabbit FSM_API composition with independent ears, locomotion, perception and burrow use.
+3. Expand the live Wandering/Resting FSM_API baseline into one rabbit composition with independent motivation, ears, locomotion, perception and burrow use.
 4. Add a plant growth/feeding lifecycle with real depletion and regrowth.
 5. Add two-rabbit social interaction and measurable play/alarm/avoidance scenarios.
 6. Add small-group warren occupancy and environmental coupling.
