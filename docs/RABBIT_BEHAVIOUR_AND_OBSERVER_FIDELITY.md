@@ -57,13 +57,7 @@ Rabbit
     └── Tail
 ```
 
-This is a semantic model, not a requirement to allocate a heavyweight object graph or independent FSM_API instance for every rabbit and every joint. Keep stable, explicit state ownership and transitions, then compare:
-1. FSM_API composition where its actual contracts fit;
-2. compact state IDs plus transition tables;
-3. packed per-rabbit/per-joint state in structure-of-arrays storage;
-4. hybrid execution where only selected near-observer rabbits instantiate richer stateful articulation.
-
-The sweet spot must be measured. Do not prematurely flatten the domain, but do not assume either that a full FSM_API handle per body part is too expensive or that it is cheap at 100k+ animals. Reuse definitions, give each live machine the correct caller-owned context, and measure the string-backed and integer-backed FSM_API paths, processing cadence, and observer-driven fidelity strategies. The full per-ear/per-joint hierarchy is an explicit experiment, not something to flatten before benchmarking.
+This is not permission to replace FSM_API with compact state IDs and hand-written transition tables. FSM_API is the required state authority for each independently meaningful behavioral process. The data-oriented population core may continue to store compact physical and numeric state where appropriate, but those values must not become a competing state-machine implementation. Reuse FSM_API definitions, give each live machine the correct caller-owned context, and measure the supported API representations, processing cadence, handle/context memory, and observer-driven articulation strategies. The full per-ear/per-joint hierarchy is an explicit experiment: create handles where independent state is justified by distinct inputs, outputs, timing, and behavior, then benchmark rather than assuming.
 
 ### Independent body-part behaviour
 
