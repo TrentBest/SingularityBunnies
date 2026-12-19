@@ -18,11 +18,11 @@ The core remains headless and does not depend on Renderer or Visualize. The Rend
 
 | Concept | Current behavior |
 | --- | --- |
-| Scenario | Immutable validated configuration: capacity, seed, reproduction interval, maximum age (effectively unbounded by default at `int.MaxValue`), initial energy, energy drain, minimum reproduction energy, movement distance, rest threshold, resume threshold, recovery rate, minimum/maximum wander-leg duration, and maximum turn radians per tick. The default minimum reproduction energy is 50% of initial energy; explicitly supplied thresholds are validated against the configured initial energy. |
+| Scenario | Immutable validated configuration: capacity, seed, reproduction interval, maximum age (effectively unbounded by default at `int.MaxValue`), initial energy, energy drain, minimum reproduction energy, movement distance, rest threshold, resume threshold, recovery rate, minimum/maximum wander-leg duration, and maximum turn radians per tick, and the behavior-evaluation interval in ticks. The default interval is one (full decision cadence); larger values create that many stable-ID process groups. The default minimum reproduction energy is 50% of initial energy; explicitly supplied thresholds are validated against the configured initial energy. |
 | Identity | Monotonically increasing positive IDs. Compaction after death does not reuse IDs; newborns receive the next ID. |
-| Space | Two-dimensional finite `double` coordinates. `PopulateHabitat` deterministically seeds an area-uniform circular footprint using stable IDs and the scenario seed; it validates capacity and coordinate bounds before adding any rabbits. This is geometric initialization, not habitat suitability or resource modeling. Each rabbit stores a persistent heading, target heading, and remaining wander-leg ticks. `RabbitSnapshot.HeadingRadians` exposes the authoritative current heading in the same world plane so presentation adapters can orient the body along its travel direction; it is not an articulated head/ear/joint pose. Seeded per-ID/per-tick variation selects a new target only when a leg expires; shortest-arc turning is clamped by the configured maximum angular rate. Active rabbits move one configured step along the updated heading. This provides deterministic, continuous wandering, not yet home-range navigation, collision avoidance, or habitat-aware locomotion. Resting rabbits recover in place. |
+| Space | Two-dimensional finite `double` coordinates. `PopulateHabitat` deterministically seeds an area-uniform circular footprint using stable IDs and the scenario seed; it validates capacity and coordinate bounds before adding any rabbits. This is geometric initialization, not habitat suitability or resource modeling. Each rabbit stores a persistent heading, target heading, and remaining wander-leg ticks. Active locomotion advances every tick; the more expensive wander-target/turn decision is evaluated only when the rabbit's stable-ID process group is due. Group membership survives array compaction and newborns join the group derived from their new stable ID. `RabbitSnapshot.HeadingRadians` exposes the authoritative current heading in the same world plane so presentation adapters can orient the body along its travel direction; it is not an articulated head/ear/joint pose. Seeded per-ID/per-tick variation selects a new target only when a leg expires; shortest-arc turning is clamped by the configured maximum angular rate. Active rabbits move one configured step along the updated heading. This provides deterministic, continuous wandering, not yet home-range navigation, collision avoidance, or habitat-aware locomotion. Resting rabbits recover in place. |
 | Time | Explicit fixed-tick advancement. No wall-clock dependency in the core. |
-| Behavior | `Wandering` and `Resting`. Energy drain applies to active ticks; resting ticks recover energy. Separate rest/resume thresholds provide hysteresis. |
+| Behavior | `Wandering` and `Resting`. Energy drain applies to active ticks; resting ticks recover energy. Separate rest/resume thresholds provide hysteresis. The wander decision is staggered by `BehaviorEvaluationIntervalTicks`; stable ID modulo the interval selects a process group, and the matching tick phase evaluates that group's decision. Movement, age, energy, mortality, reproduction eligibility, and activity accounting remain per-tick. |
 | Reproduction | Optional age-interval event during an active wandering tick, subject to minimum energy. Telemetry distinguishes `BirthsAttempted`, accepted `TotalBirths`, and `BirthsRejectedCapacity`; every eligible reproduction event is counted even when the population is full. A newborn starts at the parent's post-movement position with age zero and initial energy. |
 | Mortality | Energy death when active-tick drain reaches zero or below; age death when the rabbit has already reached its configured maximum age at the start of a tick. The default maximum is `int.MaxValue`, so ordinary scenarios do not silently age out at 100,000 ticks; finite age limits remain explicit scenario choices. |
 | Observation | Immutable per-rabbit snapshots expose stable ID, age, position, energy, behavior, and the current normalized world-plane locomotion heading; aggregate statistics are captured on request, outside the update loop. |
@@ -36,13 +36,13 @@ For each fixed tick, the core:
 3. removes rabbits already at maximum age;
 4. applies either active energy drain or resting recovery;
 5. removes an active rabbit if energy reaches zero or below;
-6. moves rabbits that began the tick active (including one that crosses into resting state during that tick);
-7. updates the surviving rabbit's age, energy, behavior, and activity counter;
+6. for active rabbits, evaluates the wander decision only when their stable-ID process group is due, then advances locomotion every tick (including one that crosses into resting state during that tick);
+7. updates the surviving rabbit's age, energy, behavior, and activity counter; behavior-evaluation telemetry separately counts decisions executed and active-rabbit decisions skipped by the staggered schedule;
 8. records eligible births, then appends newborns after the existing population pass.
 
 Newborns therefore do not age, move, reproduce, or consume energy on their birth tick. A rabbit that began a tick resting and crosses the resume threshold remains stationary for that recovery tick; it becomes eligible for active behavior on its next tick.
 
-Activity counters count surviving rabbit-ticks that complete the corresponding behavior update. A rabbit removed for age before its update, or removed by energy death during the active update, does not contribute a completed activity tick.
+Activity counters count surviving rabbit-ticks that complete the corresponding per-tick activity/lifecycle update, regardless of whether the expensive wander decision was scheduled on that tick. `BehaviorEvaluations` and `BehaviorEvaluationSkips` expose the staggered decision workload; skips count active rabbits whose process group was not due. A rabbit removed for age before its update, or removed by energy death during the active update, does not contribute a completed activity tick.
 
 ## Gestures consumer integration proof
 
@@ -59,7 +59,7 @@ This is not yet a live FSM_API-driven articulation hierarchy, a concrete asset/r
 - Age and energy deaths are tracked separately; total deaths is their sum.
 - Identical seed, scenario, initial additions, and tick sequence are covered for repeatability on the same runtime/platform.
 - Cross-platform bit-identical floating-point movement is not claimed.
-- Observation and aggregate-statistics capture may scan the current population; the current simulation update also advances every live rabbit on every fixed tick.
+- Observation and aggregate-statistics capture may scan the current population. The current update still performs per-rabbit lifecycle and locomotion work every fixed tick; only the wander decision is staggered. This is a scheduling foundation for future FSM_API execution, not yet a live per-rabbit FSM scheduler.
 
 ## Not implemented yet
 
