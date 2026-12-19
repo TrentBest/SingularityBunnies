@@ -44,3 +44,8 @@ The Pages workflow runs for every push to `development` (and can also be started
 ## 2026-12-19 publication-gate correction
 
 The first Pages run after the browser bootstrap repair did not deploy: its validation expected the literal substring `let tick=0`, while the implementation declares `tick` in a grouped state declaration (`let rabbits=[],tick=0,...`). The native/core validation workflow passed, but Pages correctly stopped before artifact upload. The gate now checks declaration/initialization patterns with regular expressions rather than whitespace-sensitive exact substrings, then runs `node --check` on the extracted module. This repairs a false-negative in the deployment gate; it does not establish browser runtime correctness. The next acceptance step is a real headless-browser load that captures module/import errors and confirms the rendered scene is not merely a green canvas. Until that test passes, the exhibit remains runtime-unverified.
+
+
+## Headless browser acceptance gate
+
+The Pages workflow now installs Playwright/Chromium in the CI runner and runs `tests/browser-smoke.cjs` against a local HTTP server before uploading the Pages artifact. The test records uncaught page errors and console errors, requires a real WebGL canvas with a plausible drawing-buffer size, samples pixels across the frame to reject a blank/flat canvas, and requires the population HUD and simulation tick to initialize and advance. This is a CI browser-rendering check using software WebGL; it is stronger than module syntax or deployed-HTML checks, but it is not a substitute for checking the experience on the user's actual browser/GPU/device. It does not establish native .NET simulation integration or large-population performance.
