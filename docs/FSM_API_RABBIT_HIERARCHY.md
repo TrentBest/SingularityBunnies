@@ -123,8 +123,8 @@ The CPU/FSM_API implementation remains the behavioural correctness reference. GP
 
 ## First implementation slice
 
-1. Consume the pinned FSM_API development source through a repository-source dependency. Do not claim NuGet 1.0.13 provides the integer runtime, and do not publish or change FSM_API's version as part of this consumer task.
-2. Build one rabbit context and define reusable FSM_API blueprints for life, motivation, perception, locomotion, and body coordination.
+1. [Complete] Consume the pinned FSM_API development source through the `dependencies/FSM_API` submodule and native-core project reference. The integer runtime smoke test is in CI. Do not claim NuGet 1.0.13 provides the integer runtime, and do not publish or change FSM_API's version as part of this consumer task.
+2. [Next] Replace the native core's legacy wandering/resting state storage with real integer FSM_API handles, then add reusable blueprints for life, motivation, perception, locomotion, and body coordination.
 3. Instantiate those definitions for one rabbit, with independent left-ear and right-ear contexts/handles.
 4. Demonstrate awareness: unaware → listening; still body; independently orienting ears; stimulus recedes → settle.
 5. Demonstrate threat escalation: listening → threat → flee, with locomotion and limb FSMs coordinating one hop/bound procedure.
