@@ -56,7 +56,7 @@ public sealed class PopulationScenario
         if (maximumWanderLegTicks < minimumWanderLegTicks) throw new ArgumentOutOfRangeException(nameof(maximumWanderLegTicks));
         if (!double.IsFinite(maximumTurnRadiansPerTick) || maximumTurnRadiansPerTick <= 0d || maximumTurnRadiansPerTick > Math.PI)
             throw new ArgumentOutOfRangeException(nameof(maximumTurnRadiansPerTick));
-        if (behaviorProcessGroupCount <= 0 || behaviorProcessGroupCount > FSM.MaximumSupportedArrayIndex - 1_000 + 1)
+        if (behaviorProcessGroupCount <= 0 || behaviorProcessGroupCount > TheSingularityWorkshop.FSM_API.IntegerBacked.FSM.MaximumSupportedArrayIndex - 1_000 + 1)
             throw new ArgumentOutOfRangeException(nameof(behaviorProcessGroupCount));
         if (behaviorProcessRate < -1 || behaviorProcessRate == 0)
             throw new ArgumentOutOfRangeException(nameof(behaviorProcessRate), "Use -1 for every group update or a positive N for every Nth group update.");
@@ -122,8 +122,9 @@ public readonly record struct PopulationStatistics(
 
 /// <summary>A compact, deterministic, fixed-capacity rabbit population simulation.</summary>
 /// <remarks>
-/// The hot path stores rabbit state in parallel arrays and performs no per-rabbit object allocation.
-/// Observation APIs intentionally allocate snapshots outside the simulation update path.
+/// Numeric rabbit measurements remain in fixed-capacity arrays; each live rabbit also owns one
+/// caller-owned context and integer-backed FSM_API handle. Observation APIs allocate snapshots
+/// outside the simulation update path.
 /// </remarks>
 public sealed class RabbitPopulation
 {
@@ -343,6 +344,12 @@ public sealed class RabbitPopulation
             context.Slot = write;
             context.WasRestingThisTick = wasResting;
             write++;
+        }
+
+        for (int i = write; i < startingCount; i++)
+        {
+            _behaviorContexts[i] = null!;
+            _behaviorHandles[i] = null!;
         }
 
         Count = write;
