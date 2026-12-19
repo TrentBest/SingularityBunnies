@@ -8,6 +8,41 @@ namespace SingularityBunnies.Core.Tests;
 public sealed class RabbitPopulationTests
 {
     [Test]
+    public void HabitatSeedingIsDeterministicAndStaysInsideCircularFootprint()
+    {
+        var first = new RabbitPopulation(capacity: 500, seed: 0xBABB1E);
+        var second = new RabbitPopulation(capacity: 500, seed: 0xBABB1E);
+
+        Assert.That(first.PopulateHabitat(500, 12d, -7d, 25d), Is.EqualTo(500));
+        Assert.That(second.PopulateHabitat(500, 12d, -7d, 25d), Is.EqualTo(500));
+
+        var firstSnapshot = first.CaptureSnapshot();
+        var secondSnapshot = second.CaptureSnapshot();
+        Assert.That(firstSnapshot, Is.EqualTo(secondSnapshot));
+        foreach (var rabbit in firstSnapshot)
+        {
+            double dx = rabbit.X - 12d;
+            double dy = rabbit.Y + 7d;
+            Assert.That((dx * dx) + (dy * dy), Is.LessThanOrEqualTo((25d * 25d) + 0.000001d));
+        }
+
+        for (int i = 0; i < firstSnapshot.Length; i++)
+            for (int j = i + 1; j < firstSnapshot.Length; j++)
+                Assert.That(firstSnapshot[i].Id, Is.Not.EqualTo(firstSnapshot[j].Id));
+    }
+
+    [Test]
+    public void HabitatSeedingRejectsInvalidOrOverCapacityRequestsWithoutPartialPopulation()
+    {
+        var population = new RabbitPopulation(capacity: 2, seed: 9);
+        Assert.Throws<ArgumentOutOfRangeException>(() => population.PopulateHabitat(-1, 0, 0, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => population.PopulateHabitat(1, double.NaN, 0, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => population.PopulateHabitat(1, 0, 0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => population.PopulateHabitat(3, 0, 0, 1));
+        Assert.That(population.Count, Is.Zero);
+    }
+
+    [Test]
     public void CapacityIsEnforced()
     {
         var population = new RabbitPopulation(2, 42);
