@@ -18,9 +18,9 @@ The core remains headless and does not depend on Renderer or Visualize. The Rend
 
 | Concept | Current behavior |
 | --- | --- |
-| Scenario | Immutable validated configuration: capacity, seed, reproduction interval, maximum age, initial energy, energy drain, reproduction threshold, movement distance, rest threshold, resume threshold, and recovery rate. The default minimum reproduction energy is 50% of initial energy; explicitly supplied thresholds are validated against the configured initial energy. |
+| Scenario | Immutable validated configuration: capacity, seed, reproduction interval, maximum age, initial energy, energy drain, reproduction threshold, movement distance, rest threshold, resume threshold, recovery rate, persistent wander-leg duration bounds, and maximum turn rate. The default minimum reproduction energy is 50% of initial energy; explicitly supplied thresholds are validated against the configured initial energy. |
 | Identity | Monotonically increasing positive IDs. Compaction after death does not reuse IDs; newborns receive the next ID. |
-| Space | Two-dimensional finite `double` coordinates. Active rabbits move deterministically from seed, tick, and stable ID. Resting rabbits recover in place. |
+| Space | Two-dimensional finite `double` coordinates. Active rabbits follow deterministic, persistent wander legs: each rabbit retains a heading target for a seeded duration, turns toward it under a bounded angular rate, and moves at the configured step distance. Resting rabbits recover in place. This is momentum-preserving wandering, not yet habitat-aware navigation. |
 | Time | Explicit fixed-tick advancement. No wall-clock dependency in the core. |
 | Behavior | `Wandering` and `Resting`. Energy drain applies to active ticks; resting ticks recover energy. Separate rest/resume thresholds provide hysteresis. |
 | Reproduction | Optional age-interval event during an active wandering tick, subject to minimum energy and remaining capacity. A newborn starts at the parent's post-movement position with age zero and initial energy. |
@@ -70,7 +70,7 @@ These are explicit domain gaps, not hidden features:
 - persistence, save/restore, and scenario serialization;
 - Bunnies-to-Renderer `RenderFrame` production and a separate .NET 10 host that composes Renderer with Visualize.
 
-The current reproduction rule is a deliberately simple interval-based population mechanic. It is not a biological reproduction model. The current two-dimensional movement is deterministic wandering, not navigation, collision avoidance, or habitat-aware locomotion.
+The current reproduction rule is a deliberately simple interval-based population mechanic. It is not a biological reproduction model. The current two-dimensional movement is deterministic persistent-leg wandering, not navigation, collision avoidance, or habitat-aware locomotion. It reduces per-tick heading jitter but does not yet solve the observed far-corner clustering through forage, shelter, terrain, or spatial goals.
 
 ## Observer and presentation boundary
 
