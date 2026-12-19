@@ -59,16 +59,32 @@ function makeRabbit(id,x,z,energy=1,age=0){
  const body=sphere(root,0,.42,0,.48,.36,.72,rabbitBody);
  sphere(root,0,.72,-.48,.32,.31,.32,rabbitCream);
  sphere(root,-.25,.45,.62,.19,.19,.19,tailMat);
+ const ears=[],legs=[];
  for(const side of [-1,1]){
-  const ear=sphere(root,side*.13,1.12,-.55,.105,.43,.1,rabbitCream);ear.rotation.z=side*-.12;
-  const pink=sphere(root,side*.13,1.13,-.47,.052,.31,.035,innerEar);pink.rotation.z=side*-.12;
+  // The inner pinna is on the rabbit's forward-facing (-Z) surface.
+  // Rotate the complete ear assembly 180° around its own pivot to correct the reversed shell.
+  const earPivot=new THREE.Group();earPivot.position.set(side*.13,1.12,-.55);earPivot.rotation.y=Math.PI;earPivot.rotation.z=side*-.12;root.add(earPivot);
+  sphere(earPivot,0,0,0,.105,.43,.1,rabbitCream);
+  sphere(earPivot,0,0,.08,.052,.31,.035,innerEar);
+  ears.push(earPivot);
   sphere(root,side*.25,.76,-.72,.045,.055,.035,eyeMat);
  }
- for(const side of [-1,1])sphere(root,side*.25,.18,.25,.14,.19,.19,rabbitCream);
+ // Build four distinct limb chains. Forelimbs are smaller; hindquarters carry the larger thigh mass.
+ for(const side of [-1,1]){
+  for(const front of [true,false]){
+   const hip=new THREE.Group();
+   hip.position.set(side*(front?.23:.29),front?.34:.31,front?-.28:.34);
+   root.add(hip);
+   sphere(hip,0,-.09,0,front?.105:.17,.19,.14,rabbitCream);
+   sphere(hip,0,-.27,-.055,front?.075:.105,.16,.09,rabbitCream);
+   sphere(hip,0,-.38,-.14,front?.09:.12,.065,front?.16:.2,tailMat);
+   legs.push(hip);
+  }
+ }
  scene.add(root);
  const heading=rand()*Math.PI*2;
  return{id,x,z,homeX:x,homeZ:z,energy,age,resting:false,heading,targetHeading:heading+(rand()-.5)*1.8,
- legTicks:45+Math.floor(rand()*100),phase:rand()*6.28,mesh:root,body};
+ legTicks:45+Math.floor(rand()*100),phase:rand()*6.28,mesh:root,body,ears,legs};
 }
 // The browser exhibit is a standalone presentation scenario until the native host bridge exists.
 const scenario={capacity:96,seed:0xB01B1E,reproductionIntervalTicks:500,maximumAgeTicks:100000,initialEnergy:1,energyDrainPerTick:0.0005,minimumReproductionEnergy:0.5,movementDistancePerTick:0.025,restThreshold:0.2,resumeEnergy:0.6,restRecoveryPerTick:0.002};
@@ -95,7 +111,7 @@ function nearStation(){return camera.position.distanceTo(new THREE.Vector3(-12,1
 function interact(){const r=nearestRabbit();if(r){showRabbit(r);toast('Observation acquired · Rabbit #'+r.id);return}if(nearStation()){$('stationPanel').classList.toggle('open');return}toast('Move closer to a rabbit or the field station.')}
 $('enter').onclick=()=>{$('intro').classList.add('hidden');renderer.domElement.requestPointerLock?.();toast('Field link established · simulation running')};
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{simSpeed=Number(b.dataset.speed);document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',x===b));toast('Simulation rate · '+simSpeed+'×')});
-let last=performance.now(),acc=0,hudTimer=0;function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;acc+=dt*30*simSpeed;let n=0;while(acc>=1&&n<80){step();acc--;n++}const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?9:5)*dt);camera.position.add(move);camera.position.x=Math.max(-39,Math.min(39,camera.position.x));camera.position.z=Math.max(-34,Math.min(34,camera.position.z))}camera.position.y=1.7+Math.sin(now*.002)*.018;for(const r of rabbits){r.mesh.position.y=.12+(r.resting?0:Math.abs(Math.sin(now*.009+r.phase))*.045);r.mesh.rotation.z=r.resting?0:Math.sin(now*.006+r.phase)*.025}const target=nearestRabbit(),prompt=$('prompt');if(target){$('promptText').textContent='OBSERVE RABBIT #'+String(target.id).padStart(4,'0');prompt.classList.add('visible')}else if(nearStation()){$('promptText').textContent='OPEN FIELD CENSUS';prompt.classList.add('visible')}else prompt.classList.remove('visible');if(++hudTimer>12){updateHud();hudTimer=0}renderer.render(scene,camera)}
+let last=performance.now(),acc=0,hudTimer=0;function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;acc+=dt*30*simSpeed;let n=0;while(acc>=1&&n<80){step();acc--;n++}const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?9:5)*dt);camera.position.add(move);camera.position.x=Math.max(-39,Math.min(39,camera.position.x));camera.position.z=Math.max(-34,Math.min(34,camera.position.z))}camera.position.y=1.7+Math.sin(now*.002)*.018;for(const r of rabbits){const gait=r.resting?0:Math.sin(now*.012+r.phase);r.mesh.position.y=.12+(r.resting?0:Math.abs(Math.sin(now*.009+r.phase))*.045);r.mesh.rotation.z=r.resting?0:Math.sin(now*.006+r.phase)*.025;r.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i%2===0?1:-1)*.34});r.ears.forEach((ear,i)=>{ear.rotation.z=(i===0?-.12:.12)+(r.resting?.015:Math.sin(now*.003+r.phase+i)*.055)})}const target=nearestRabbit(),prompt=$('prompt');if(target){$('promptText').textContent='OBSERVE RABBIT #'+String(target.id).padStart(4,'0');prompt.classList.add('visible')}else if(nearStation()){$('promptText').textContent='OPEN FIELD CENSUS';prompt.classList.add('visible')}else prompt.classList.remove('visible');if(++hudTimer>12){updateHud();hudTimer=0}renderer.render(scene,camera)}
 requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});updateHud();
 function angleDelta(from,to){return Math.atan2(Math.sin(to-from),Math.cos(to-from))}
 function step(){
