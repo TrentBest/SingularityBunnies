@@ -26,7 +26,8 @@ public sealed class PopulationScenario
         float restRecoveryPerTick = 0.002f,
         int minimumWanderLegTicks = 72,
         int maximumWanderLegTicks = 180,
-        double maximumTurnRadiansPerTick = 0.055)
+        double maximumTurnRadiansPerTick = 0.055,
+        int behaviorEvaluationIntervalTicks = 1)
     {
         if (capacity <= 0) throw new ArgumentOutOfRangeException(nameof(capacity));
         if (reproductionIntervalTicks < 0) throw new ArgumentOutOfRangeException(nameof(reproductionIntervalTicks));
@@ -52,6 +53,8 @@ public sealed class PopulationScenario
         if (maximumWanderLegTicks < minimumWanderLegTicks) throw new ArgumentOutOfRangeException(nameof(maximumWanderLegTicks));
         if (!double.IsFinite(maximumTurnRadiansPerTick) || maximumTurnRadiansPerTick <= 0d || maximumTurnRadiansPerTick > Math.PI)
             throw new ArgumentOutOfRangeException(nameof(maximumTurnRadiansPerTick));
+        if (behaviorEvaluationIntervalTicks <= 0)
+            throw new ArgumentOutOfRangeException(nameof(behaviorEvaluationIntervalTicks));
 
         Capacity = capacity;
         Seed = seed;
@@ -67,6 +70,7 @@ public sealed class PopulationScenario
         MinimumWanderLegTicks = minimumWanderLegTicks;
         MaximumWanderLegTicks = maximumWanderLegTicks;
         MaximumTurnRadiansPerTick = maximumTurnRadiansPerTick;
+        BehaviorEvaluationIntervalTicks = behaviorEvaluationIntervalTicks;
     }
 
     public int Capacity { get; }
@@ -83,6 +87,8 @@ public sealed class PopulationScenario
     public int MinimumWanderLegTicks { get; }
     public int MaximumWanderLegTicks { get; }
     public double MaximumTurnRadiansPerTick { get; }
+    /// <summary>Number of stable-ID process groups; each rabbit evaluates behavior once per interval.</summary>
+    public int BehaviorEvaluationIntervalTicks { get; }
 }
 
 /// <summary>Aggregate population telemetry captured at one simulation tick.</summary>
@@ -101,7 +107,9 @@ public readonly record struct PopulationStatistics(
     float MaximumEnergy,
     int RestingCount,
     long TotalWanderingRabbitTicks,
-    long TotalRestingRabbitTicks)
+    long TotalRestingRabbitTicks,
+    long BehaviorEvaluations,
+    long BehaviorEvaluationSkips)
 {
     public long TotalDeaths => AgeDeaths + EnergyDeaths;
 }
@@ -133,6 +141,8 @@ public sealed class RabbitPopulation
     private long _energyDeaths;
     private long _totalWanderingRabbitTicks;
     private long _totalRestingRabbitTicks;
+    private long _behaviorEvaluations;
+    private long _behaviorEvaluationSkips;
 
     public RabbitPopulation(int capacity, ulong seed, int reproductionIntervalTicks = 0, int maximumAgeTicks = int.MaxValue)
         : this(new PopulationScenario(capacity, seed, reproductionIntervalTicks, maximumAgeTicks))
@@ -241,7 +251,7 @@ public sealed class RabbitPopulation
     public PopulationStatistics CaptureStatistics()
     {
         if (Count == 0)
-            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _birthsAttempted, _birthsRejectedCapacity, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0, _totalWanderingRabbitTicks, _totalRestingRabbitTicks);
+            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _birthsAttempted, _birthsRejectedCapacity, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0, _totalWanderingRabbitTicks, _totalRestingRabbitTicks, _behaviorEvaluations, _behaviorEvaluationSkips);
 
         long totalAge = 0;
         double totalEnergy = 0d;
@@ -260,7 +270,7 @@ public sealed class RabbitPopulation
         return new PopulationStatistics(
             _tick, Count, Capacity, _totalBirths, _birthsAttempted, _birthsRejectedCapacity, _ageDeaths, _energyDeaths,
             totalAge / (double)Count, totalEnergy / Count, minimumEnergy, maximumEnergy, restingCount,
-            _totalWanderingRabbitTicks, _totalRestingRabbitTicks);
+            _totalWanderingRabbitTicks, _totalRestingRabbitTicks, _behaviorEvaluations, _behaviorEvaluationSkips);
     }
 
     private void AdvanceOneTick()
@@ -303,7 +313,16 @@ public sealed class RabbitPopulation
             // Resting rabbits recover in place; the recovery tick itself remains stationary.
             if (!wasResting)
             {
-                AdvanceWander(i);
+                // Stable IDs pin each rabbit to one process group. The group selected for
+                // this tick performs the expensive behavior decision; locomotion still advances.
+                if ((_tick % Scenario.BehaviorEvaluationIntervalTicks) ==
+                    (_ids[i] % Scenario.BehaviorEvaluationIntervalTicks))
+                {
+                    AdvanceWander(i);
+                    _behaviorEvaluations++;
+                }
+                else _behaviorEvaluationSkips++;
+
                 _x[i] += Math.Cos(_heading[i]) * Scenario.MovementDistancePerTick;
                 _y[i] += Math.Sin(_heading[i]) * Scenario.MovementDistancePerTick;
             }
