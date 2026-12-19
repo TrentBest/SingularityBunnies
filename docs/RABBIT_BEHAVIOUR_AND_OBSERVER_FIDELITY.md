@@ -114,6 +114,8 @@ First ecology slice:
 
 The current Gestures base evaluator accepts named local transforms and evaluates keyframes. It does not yet impose a parent/child hierarchy, automatically map a quadruped rig, solve IK, perform dynamics, or evaluate on the GPU. Gestures also has separate research prototypes for stateful planar joint hierarchy and constrained hinges; these are not a production 3D quadruped runtime.
 
+A first executable, rabbit-specific evaluator fixture now exists in Gestures: [Rabbit articulated Gesture fixture](https://github.com/TrentBest/TheSingularityWorkshop.Gestures/blob/development/docs/RABBIT_ARTICULATED_GESTURE_FIXTURE.md), with tests for a settled listening pose with independent ears, a five-phase hindlimb-driven hop, and stable identity-seeded replay. This is evaluator-backed named-transform data only; it is not yet a Bunnies rig adapter, FSM_API-driven native procedure, hierarchy composer, or physical gait. The fixture's transform names remain provisional until validated against the actual rabbit asset.
+
 Use a rabbit as a real non-humanoid consumer to drive the existing Gestures articulated-motion and stateful-hierarchy research. Start with a declared quadruped transform vocabulary and explicit mapping owned by the Bunnies/rig adapter. Candidate procedures include idle breathing/posture, listening ear movement, sniffing, grazing, grooming, hop cycle, landing/recovery, and flee/bound. Keep the initial rig small and validate each procedure independently. Do not freeze a general-purpose rig schema solely to satisfy this one demo.
 
 A tiered approach should preserve a common action/event phase:
