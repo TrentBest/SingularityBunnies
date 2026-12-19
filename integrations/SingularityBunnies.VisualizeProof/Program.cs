@@ -21,7 +21,6 @@ const int founders = 72;
 const int capacity = 128;
 const ulong seed = 0xB01B1EUL;
 const double habitatRadius = 14d;
-const long observerRevision = 0;
 
 var scenario = new PopulationScenario(
     capacity: capacity,
