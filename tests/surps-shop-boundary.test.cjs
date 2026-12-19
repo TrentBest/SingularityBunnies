@@ -19,7 +19,7 @@ assert.match(html, /id="confirmSurps"[^>]*>Yes — enter SURPS Shop</, 'the visi
 assert.match(html, /const surpsShop=new THREE\.Group\(\)/, 'the SURPS Shop must be a distinct habitat building');
 assert.match(html, /function nearShop\(\)/, 'the shop must have an approach interaction boundary');
 assert.match(html, /if\(nearShop\(\)\)\{askToEnterSurps\(\);return\}/, 'interaction must request consent at the shop');
-assert.match(html, /$('cancelSurps')\.onclick=closeSurpsBoundary/, 'declining must remain in the habitat');
+assert.ok(html.includes("$('cancelSurps').onclick=closeSurpsBoundary"), 'declining must remain in the habitat');
 
 const confirmAt = html.indexOf("$('confirmSurps').onclick=");
 const animateDoorAt = html.indexOf('shopLeftDoor.rotation.y=-.95*eased', confirmAt);
