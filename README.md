@@ -19,7 +19,7 @@ This repository owns simulation behavior. It does not own the rendering engine, 
 The current headless vertical slice provides:
 
 - A fixed-capacity, data-oriented population core using parallel arrays rather than one heap object per rabbit.
-- A validated, immutable `PopulationScenario` that makes capacity, seed, reproduction cadence, maximum age, initial energy, energy drain, reproduction threshold, movement distance, resting threshold, recovery rate, resume threshold, resting threshold, recovery rate, and resume threshold explicit inputs.
+- A validated, immutable `PopulationScenario` that makes capacity, seed, reproduction cadence, maximum age, initial energy, energy drain, minimum reproduction energy, movement distance, rest threshold, resume threshold, and recovery rate explicit inputs.
 - Stable monotonically assigned rabbit IDs and finite-coordinate validation.
 - Fixed-tick advancement with deterministic per-tick direction selection derived from the explicit seed, tick, and stable rabbit ID. This is reproducible but visibly jittery; persistent wander legs and habitat-aware navigation are not yet in the native core.
 - Energy-driven self-behavior: rabbits wander while active, rest when energy falls to a configured threshold, recover in place, and resume wandering after crossing a separate recovery threshold. The two thresholds provide hysteresis and avoid rapid state-flipping.
