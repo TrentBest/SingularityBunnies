@@ -70,6 +70,20 @@ function makeRabbit(id,x,z,energy=1,age=0){
  return{id,x,z,homeX:x,homeZ:z,energy,age,resting:false,heading,targetHeading:heading+(rand()-.5)*1.8,
  legTicks:45+Math.floor(rand()*100),phase:rand()*6.28,mesh:root,body};
 }
+// The browser exhibit is a standalone presentation scenario until the native host bridge exists.
+const scenario={capacity:96,seed:0xB01B1E,reproductionIntervalTicks:500,maximumAgeTicks:100000,initialEnergy:1,energyDrainPerTick:0.0005,minimumReproductionEnergy:0.5,movementDistancePerTick:0.025,restThreshold:0.2,resumeEnergy:0.6,restRecoveryPerTick:0.002};
+let rabbits=[],tick=0,births=0,ageDeaths=0,energyDeaths=0,nextId=1,selected=null,simSpeed=4;
+function mix(seedValue,tickValue,idValue){
+ let value=(seedValue^Math.imul(tickValue+1,0x9e3779b1)^Math.imul(idValue+1,0x85ebca6b))>>>0;
+ value^=value>>>16;value=Math.imul(value,0x7feb352d);value^=value>>>15;
+ value=Math.imul(value,0x846ca68b);value^=value>>>16;
+ return (value>>>0)/4294967296;
+}
+// Deterministic founder cohort: distributed across a compact meadow footprint.
+for(let i=0;i<12;i++){
+ const radial=Math.sqrt((i+0.5)/12)*7.5,angle=i*2.399963229728653;
+ rabbits.push(makeRabbit(nextId++,Math.cos(angle)*radial,Math.sin(angle)*radial,scenario.initialEnergy,0));
+}
 function stats(){let resting=0,energy=0;for(const r of rabbits){if(r.resting)resting++;energy+=r.energy}return{count:rabbits.length,resting,mean:rabbits.length?energy/rabbits.length:0}}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2200)}
 function showRabbit(r){selected=r;$('rabbitName').textContent='Rabbit #'+String(r.id).padStart(4,'0');$('rabbitMeta').textContent=(r.resting?'RESTING':'WANDERING')+' / LIVE SNAPSHOT';$('energyText').textContent=Math.round(r.energy*100)+'%';$('energyBar').style.width=(r.energy*100)+'%';$('ageText').textContent=r.age.toLocaleString()+' ticks';$('ageBar').style.width=Math.min(100,r.age/scenario.maximumAgeTicks*100)+'%';$('rabbitNote').textContent=r.resting?'This individual is stationary while its energy reserve recovers.':'This individual is active. Its movement is derived from the scenario seed, tick and stable identity.';$('inspector').classList.add('open')}
