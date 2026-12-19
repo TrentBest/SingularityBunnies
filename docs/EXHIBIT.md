@@ -67,3 +67,18 @@ The successful browser CI run is a temporary exhibit acceptance result only. It 
 6. Retain a browser/host smoke test that proves rendering, tick advancement, input, and live observation; keep population-scale benchmarks separate from rendered-instance counts.
 
 Until all six gates pass, the existing Three.js-based field station is a verified temporary browser exhibit, not the Workshop-native production experience.
+
+## Native snapshot → Renderer → Visualize CPU/SVG proof
+
+The `visualize-proof` workflow is now an executable cross-repository consumer proof. On commit `745e74caa2dc260895ec427263d880d56319419d`, [Actions run 50436583370](https://github.com/TrentBest/SingularityBunnies/actions/runs/50436583370) passed and uploaded artifact `bunnies-renderer-visualize-proof-50436583370`.
+
+The proof:
+- advances the native .NET 10 `RabbitPopulation` and captures immutable snapshots;
+- includes stable rabbit IDs, current world-plane positions, behavior, energy, and normalized `HeadingRadians`;
+- selects per-rabbit representations with the Bunnies adapter and actual Renderer Event Horizons;
+- creates source-provenanced Renderer draw commands with stable rabbit entity identities;
+- adapts the actual `RenderFrame` through Visualize's `RendererFrameAdapter`;
+- registers shared rabbit geometry and behavior-specific materials in `VisualizerResourceCatalog`;
+- emits a deterministic top-down diagnostic field map with Visualize's `SvgVisualizerBackend`, plus a JSON provenance manifest.
+
+**Evidence boundary:** this proves the native simulation → Renderer → Visualize CPU/SVG artifact path. The specimen is intentionally top-down and diagnostic; it is not the immersive 3D habitat, a GPU-backed surface, browser-hosted interactivity, or proof of high-population rendering throughput. SVG output, Vulkan offscreen pixel proof, browser-hosted 3D, and physical-GPU performance remain separate acceptance gates. The browser-hosted 3D gap is coordinated in [Visualize #62](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/62).
