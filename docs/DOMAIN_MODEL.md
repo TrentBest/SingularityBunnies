@@ -44,6 +44,12 @@ Newborns therefore do not age, move, reproduce, or consume energy on their birth
 
 Activity counters count surviving rabbit-ticks that complete the corresponding behavior update. A rabbit removed for age before its update, or removed by energy death during the active update, does not contribute a completed activity tick.
 
+## Gestures consumer integration proof
+
+The optional `integrations/SingularityBunnies.GesturesAdapter` project references the pinned Gestures development source through `dependencies/Gestures`. It resolves an explicit caller-selected `RabbitGestureKind` to the reusable `RabbitGestureCatalog` procedure, derives bounded variation from the stable `RabbitSnapshot.Id`, evaluates a deterministic reference pose, and reports missing transform identities against a supplied rig vocabulary. Adapter tests cover replay, different per-rabbit fingerprints, population iteration-order independence, and mapping diagnostics.
+
+This is not yet a live FSM_API-driven articulation hierarchy, a concrete asset/rig mapping, a browser/Pages integration, or a Physics-backed digging system. Bunnies/FSM_API still owns the decision to listen, hop, or dig; the adapter does not select behaviour or advance state machines. A repeated dig procedure is only a motion request. Tunnel geometry and soil displacement require persistent habitat state and Physics integration. The browser exhibit remains a separate JavaScript simulation and does not yet consume this native adapter.
+
 ## Current invariants and determinism boundary
 
 - Population count never exceeds configured capacity.
