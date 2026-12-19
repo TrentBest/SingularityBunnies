@@ -25,7 +25,7 @@ The currently published NuGet 1.0.13 package is not the integer-backed 2.0 devel
 - Git submodule: `dependencies/FSM_API`, pinned to `b9ba716eeace39b1f6ebcfa5e29b0c605536d418`.
 - Native core project: references `../../dependencies/FSM_API/FSM_API/FSM_API.csproj`.
 - Integration proof: `tests/SingularityBunnies.Core.Tests/IntegerFsmApiIntegrationTests.cs` creates an isolated `FSMRuntime`, builds an integer definition with `FSMBuilderInt`, creates an `FSMHandleInt`, and verifies the API's own state/update/transition behavior.
-- Scheduling proof: the same integration suite assigns eight fixture contexts to four distinct integer FSM definitions / processing groups, updates one group per host frame, and verifies each cohort receives one update every four frames. A separate fixture verifies positive `processRate: 3` cadence. This is an API-native scheduling test; it does not yet attach handles to live `RabbitPopulation` entries.
+- Scheduling proof: an isolated integration fixture assigns eight contexts to four distinct integer FSM definitions / processing groups, updates one group per host frame, and verifies each cohort receives one update every four frames. A separate fixture verifies positive `processRate: 3` cadence. The live-population integration is described separately below.
 - Live population integration: `RabbitPopulation` now registers reusable integer-backed Wandering/Resting definitions per configured cohort, creates one `FSMHandleInt` and caller-owned context per live rabbit, derives snapshot behavior from `CurrentStateID`, and advances one processing group per simulation tick. The live-population tests verify stable-ID cohort transitions and handle cleanup.
 - CI evidence: [build-and-test #50450914848](https://github.com/TrentBest/SingularityBunnies/actions/runs/50450914848) passed 21 core tests, 7 Renderer adapter tests, and the benchmark-harness build. The logs show the exact pinned FSM_API submodule revision being checked out and the real `FSM_API.dll` being built.
 - Workshop composition evidence: [visualize-proof #50450914771](https://github.com/TrentBest/SingularityBunnies/actions/runs/50450914771) passed with the pinned submodule initialized.
@@ -113,7 +113,7 @@ Reuse a small, explicit set of integer-backed definitions across the population.
 
 Do not allocate a handle merely because a mesh part exists. Each process must have a meaningful state vocabulary, inputs, outputs, lifecycle, and deterministic tests. Do not collapse genuinely independent parts into a shared indistinguishable context.
 
-The current compact `RabbitPopulation` arrays are a useful measured baseline, not the final behavioral authority. Migration must replace the handwritten `RabbitBehavior`/resting decision path with FSM_API state and derive observation labels from the live handle state. Physical measurements and bulk transform data may remain data-oriented.
+The current compact `RabbitPopulation` arrays remain the storage for numeric measurements and bulk transform data; the handwritten `RabbitBehavior`/resting decision path has been replaced by live FSM_API state. Further migration should add independent FSM_API processes for motivation, perception, social response, locomotion coordination, and body parts, while preserving the current live handle as the authoritative Wandering/Resting process.
 
 ## Scale and environment expansion
 
