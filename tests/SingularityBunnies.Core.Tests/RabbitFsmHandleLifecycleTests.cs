@@ -32,8 +32,8 @@ public sealed class RabbitFsmHandleLifecycleTests
             Assert.That(snapshot.Select(rabbit => rabbit.Id).Distinct().Count(), Is.EqualTo(population.Count),
                 "Slot compaction must not duplicate rabbit identities.");
             Assert.That(snapshot.All(rabbit => rabbit.Id > 0), Is.True);
-            Assert.That(statistics.TotalBirths + statistics.AgeDeaths, Is.EqualTo(population.Count),
-                "With one founder and no energy deaths, live rabbits plus age deaths must account for every created rabbit.");
+            Assert.That(statistics.TotalBirths + 1 - statistics.AgeDeaths, Is.EqualTo(population.Count),
+                "The founder plus accepted births, less age deaths, must equal the live population when energy deaths are disabled.");
         }
 
         Assert.That(population.CaptureStatistics().AgeDeaths, Is.GreaterThan(0));
