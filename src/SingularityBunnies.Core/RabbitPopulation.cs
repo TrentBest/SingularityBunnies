@@ -14,7 +14,7 @@ public enum RabbitBehavior : byte
 /// <summary>Validated, reproducible configuration for one population simulation.</summary>
 public sealed class PopulationScenario
 {
-    private const int MaximumBehaviorProcessGroupCount = 256;
+    private const int MaximumBehaviorProcessGroupCount = 65536;
     public PopulationScenario(
         int capacity,
         ulong seed,
@@ -94,7 +94,7 @@ public sealed class PopulationScenario
     public int MinimumWanderLegTicks { get; }
     public int MaximumWanderLegTicks { get; }
     public double MaximumTurnRadiansPerTick { get; }
-    /// <summary>Number of stable rabbit cohorts distributed across FSM_API processing groups (1–256).</summary>
+    /// <summary>Number of stable rabbit cohorts distributed across FSM_API processing groups (1–65,536).</summary>
     public int BehaviorProcessGroupCount { get; }
     /// <summary>FSM_API process rate: -1 for every group update or a positive N for every Nth group update.</summary>
     public int BehaviorProcessRate { get; }
