@@ -21,6 +21,7 @@ jobs:
         with:
           path: SingularityBunnies
           ref: development
+          submodules: recursive
       - name: Checkout Workshop Renderer
         uses: actions/checkout@v4
         with:
