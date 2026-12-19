@@ -1,0 +1,61 @@
+name: visualize-proof
+
+on:
+  push:
+    branches: [development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visualize-proof
+  cancel-in-progress: true
+
+jobs:
+  native-renderer-visualize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SingularityBunnies
+        uses: actions/checkout@v4
+        with:
+          path: SingularityBunnies
+          ref: development
+      - name: Checkout Workshop Renderer
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Renderer
+          ref: development
+          path: TheSingularityWorkshop.Renderer
+      - name: Checkout Workshop Visualize
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Visualize
+          ref: development
+          path: TheSingularityWorkshop.Visualize
+      - name: Checkout FSM_API
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/FSM_API
+          ref: development
+          path: FSM_API
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build and emit native Bunnies → Renderer → Visualize proof
+        run: |
+          set -euo pipefail
+          dotnet run \
+            --project SingularityBunnies/integrations/SingularityBunnies.VisualizeProof/SingularityBunnies.VisualizeProof.csproj \
+            --configuration Release \
+            -- SingularityBunnies/artifacts/bunnies-population.svg
+      - name: Upload CPU/SVG proof artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bunnies-renderer-visualize-proof-${{ github.run_id }}
+          path: |
+            SingularityBunnies/artifacts/bunnies-population.svg
+            SingularityBunnies/artifacts/bunnies-population.json
+          if-no-files-found: error
+          retention-days: 30
