@@ -27,7 +27,7 @@ const { PNG } = require('pngjs');
     if (stressControls.capacity !== '4,096' || !stressControls.add100)
       throw new Error('Population stress controls did not initialize: ' + JSON.stringify(stressControls));
     await page.evaluate(() => document.querySelector('[data-add-rabbits="100"]').click());
-    await page.waitForFunction(() => document.querySelector('#pop')?.textContent === '112', { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelector('#pop')?.textContent === '112', null, { timeout: 10000 });
     const stressResult = await page.evaluate(() => ({
       population: document.querySelector('#pop')?.textContent,
       available: document.querySelector('#stationAvailable')?.textContent
