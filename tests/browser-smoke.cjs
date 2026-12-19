@@ -24,12 +24,15 @@ const { PNG } = require('pngjs');
     const colors = new Set();
     for (let y = 0; y < 20; y++) {
       for (let x = 0; x < 20; x++) {
-        const px = Math.floor((y * png.height / 20) * png.width + (x + 0.5) * png.width / 20) * 4;
+        const sampleY = Math.min(png.height - 1, Math.floor((y + 0.5) * png.height / 20));
+        const sampleX = Math.min(png.width - 1, Math.floor((x + 0.5) * png.width / 20));
+        const px = (sampleY * png.width + sampleX) * 4;
         colors.add(Array.from(png.data.subarray(px, px + 3)).join(','));
       }
     }
     const state = await page.evaluate(() => ({
       hasCanvas: !!document.querySelector('#world canvas'),
+      hasWebGL: !!(document.querySelector('#world canvas')?.getContext('webgl2') || document.querySelector('#world canvas')?.getContext('webgl')),
       width: document.querySelector('#world canvas')?.width ?? 0,
       height: document.querySelector('#world canvas')?.height ?? 0,
       population: document.querySelector('#pop')?.textContent,
