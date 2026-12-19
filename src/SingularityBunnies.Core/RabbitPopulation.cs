@@ -225,7 +225,10 @@ public sealed class RabbitPopulation
     {
         var snapshot = new RabbitSnapshot[Count];
         for (int i = 0; i < Count; i++)
-            snapshot[i] = new RabbitSnapshot(_ids[i], _ages[i], _x[i], _y[i], _energy[i], _resting[i] == 0 ? RabbitBehavior.Wandering : RabbitBehavior.Resting);
+            snapshot[i] = new RabbitSnapshot(_ids[i], _ages[i], _x[i], _y[i], _energy[i], _resting[i] == 0 ? RabbitBehavior.Wandering : RabbitBehavior.Resting)
+            {
+                HeadingRadians = _heading[i]
+            };
         return snapshot;
     }
 
@@ -390,4 +393,9 @@ public sealed class RabbitPopulation
 }
 
 /// <summary>Immutable observation of one rabbit at a particular simulation tick.</summary>
-public readonly record struct RabbitSnapshot(long Id, int AgeTicks, double X, double Y, float Energy, RabbitBehavior Behavior);
+public readonly record struct RabbitSnapshot(long Id, int AgeTicks, double X, double Y, float Energy, RabbitBehavior Behavior)
+{
+    /// <summary>Gets the rabbit's current world-plane heading in radians, normalized to [0, 2π).</summary>
+    /// <remarks>This is authoritative locomotion orientation, not an articulated head/ear/joint pose.</remarks>
+    public double HeadingRadians { get; init; }
+}
