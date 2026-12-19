@@ -40,6 +40,10 @@ The target is one composition/execution model, not five host-specific copies:
 | ConsoleApp | Terminal-native operator host today; a possible optional local operations companion if an Experience declares a supported capability requirement. | [ConsoleApp #3](https://github.com/TrentBest/FSM_API.ConsoleApp/issues/3) explores an optional local operations host. It must not become a mandatory bootstrap or second Experience runtime. |
 | StoryBuilder | Narrative canon, authored scenes, cinematics, and cross-repository visitor journey. | [StoryBuilder #58](https://github.com/TrentBest/StoryBuilder/issues/58) owns the Bunnies cinematic/field-guide journey; [StoryBuilder #62](https://github.com/TrentBest/StoryBuilder/issues/62) coordinates Pages readiness. |
 
+## Optional cross-Experience content
+
+Optional content such as the proposed [cross-Experience rabbit cameo](CROSS_EXPERIENCE_RABBIT_CAMEOS.md) is a domain capability/portable root consumed through the canonical Experiences manifest. It is not a Bunnies-owned Experience manifest, host manifest, or parallel content loader. StoryBuilder/host provide a provenance-backed visitor discovery fact; the destination opts in and supplies safe local placement; Bunnies supplies the rabbit actor/behaviour capability. This remains a proposal until the exact portable Bunnies MicroBundle closure and 3D/FSM_API/Physics/Renderer consumer path are verified.
+
 ## Do not conflate these manifests
 
 - **Experience manifest:** what the Experience is, its exact portable domain roots, configuration snapshots, semantic capability requirements, and intended manifestations. Canonical authoring belongs to Experiences.
