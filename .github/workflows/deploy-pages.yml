@@ -38,14 +38,14 @@ jobs:
           assert match, "Missing exhibit module"
           module = match.group(1)
           required = {
-              "scenario configuration": r"const\\s+scenario\\s*=",
-              "population initialization": r"let\\s+rabbits\\s*=\\s*\\[\\]",
-              "deterministic mixer": r"function\\s+mix\\s*\\(",
-              "tick initialization": r"\\btick\\s*=\\s*0\\b",
-              "selection initialization": r"\\bselected\\s*=\\s*null\\b",
-              "simulation speed initialization": r"\\bsimSpeed\\s*=\\s*4\\b",
-              "founder seeding": r"for\\s*\\(let\\s+i\\s*=\\s*0\\s*;\\s*i\\s*<\\s*12\\s*;",
-              "animation loop": r"requestAnimationFrame\\s*\\(\\s*animate\\s*\\)"
+              "scenario configuration": r"const\s+scenario\s*=",
+              "population initialization": r"let\s+rabbits\s*=\s*\[\]",
+              "deterministic mixer": r"function\s+mix\s*\(",
+              "tick initialization": r"\btick\s*=\s*0\b",
+              "selection initialization": r"\bselected\s*=\s*null\b",
+              "simulation speed initialization": r"\bsimSpeed\s*=\s*4\b",
+              "founder seeding": r"for\s*\(let\s+i\s*=\s*0\s*;\s*i\s*<\s*12\s*;",
+              "animation loop": r"requestAnimationFrame\s*\(\s*animate\s*\)"
           }
           missing = [label for label, pattern in required.items() if not re.search(pattern, module)]
           if missing:
