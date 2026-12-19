@@ -19,6 +19,33 @@ const { PNG } = require('pngjs');
     await page.waitForSelector('#world canvas', { timeout: 15000 });
     await page.waitForTimeout(1800);
 
+    const passportInitial = await page.evaluate(() => ({
+      available: !!window.WorkshopPassport,
+      schema: window.WorkshopPassport?.getSnapshot()?.schema,
+      enabled: window.WorkshopPassport?.getSnapshot()?.enabled,
+      recorded: window.WorkshopPassport?.hasVisited('singularity-bunnies')
+    }));
+    if (!passportInitial.available || passportInitial.schema !== 1 || !passportInitial.enabled || !passportInitial.recorded)
+      throw new Error('Local Workshop passport did not record the Bunnies visit: ' + JSON.stringify(passportInitial));
+    await page.locator('#journeyToggle').click();
+    if (!(await page.locator('#journeyPanel').isVisible()))
+      throw new Error('Workshop journey disclosure panel did not open');
+    await page.locator('#journeyPause').click();
+    const pausedPassport = await page.evaluate(() => ({
+      enabled: window.WorkshopPassport.getSnapshot().enabled,
+      recorded: window.WorkshopPassport.hasVisited('singularity-bunnies'),
+      visits: Object.keys(window.WorkshopPassport.getSnapshot().visits)
+    }));
+    if (pausedPassport.enabled || pausedPassport.recorded || pausedPassport.visits.length !== 0)
+      throw new Error('Pause & clear did not erase and disable local journey memory: ' + JSON.stringify(pausedPassport));
+    await page.locator('#journeyResume').click();
+    const resumedPassport = await page.evaluate(() => ({
+      enabled: window.WorkshopPassport.getSnapshot().enabled,
+      recorded: window.WorkshopPassport.hasVisited('singularity-bunnies')
+    }));
+    if (!resumedPassport.enabled || !resumedPassport.recorded)
+      throw new Error('Resume did not restore local journey memory: ' + JSON.stringify(resumedPassport));
+
     const stressControls = await page.evaluate(() => ({
       capacity: document.querySelector('#capacity')?.textContent,
       add100: !!document.querySelector('[data-add-rabbits="100"]'),
