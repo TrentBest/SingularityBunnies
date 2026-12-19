@@ -24,6 +24,9 @@ public sealed class RabbitPopulationTests
             double dx = rabbit.X - 12d;
             double dy = rabbit.Y + 7d;
             Assert.That((dx * dx) + (dy * dy), Is.LessThanOrEqualTo((25d * 25d) + 0.000001d));
+            Assert.That(double.IsFinite(rabbit.HeadingRadians), Is.True);
+            Assert.That(rabbit.HeadingRadians, Is.GreaterThanOrEqualTo(0d));
+            Assert.That(rabbit.HeadingRadians, Is.LessThan(Math.PI * 2d));
         }
 
         for (int i = 0; i < firstSnapshot.Length; i++)
@@ -69,7 +72,15 @@ public sealed class RabbitPopulationTests
         first.Advance(250);
         second.Advance(250);
 
-        Assert.That(first.CaptureSnapshot(), Is.EqualTo(second.CaptureSnapshot()));
+        var firstSnapshot = first.CaptureSnapshot();
+        var secondSnapshot = second.CaptureSnapshot();
+        Assert.That(firstSnapshot, Is.EqualTo(secondSnapshot));
+        foreach (var rabbit in firstSnapshot)
+        {
+            Assert.That(double.IsFinite(rabbit.HeadingRadians), Is.True);
+            Assert.That(rabbit.HeadingRadians, Is.GreaterThanOrEqualTo(0d));
+            Assert.That(rabbit.HeadingRadians, Is.LessThan(Math.PI * 2d));
+        }
         Assert.That(first.CaptureStatistics(), Is.EqualTo(second.CaptureStatistics()));
         Assert.That(first.Tick, Is.EqualTo(250));
     }
