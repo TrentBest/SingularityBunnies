@@ -112,3 +112,11 @@ Cross-repository contract: [Hermit #15](https://github.com/TrentBest/TheSingular
 9. Scale through 100k and beyond with benchmark evidence.
 
 No NuGet publication, master promotion, branch deletion, or manual Pages deployment is implied by this roadmap.
+
+## Browser renderer baseline (verified 2026-12-19)
+
+The current visitor-facing `site/index.html` imports Three.js **0.160.0** from jsDelivr and uses `THREE.WebGLRenderer` for the browser scene. The scene uses Three.js objects/materials/geometries, shadow maps, and an `InstancedMesh` for the grass field. The native .NET 10/FSM simulation and Bunnies-owned Renderer observation adapter are separate; their existence does not mean the browser exhibit is currently rendered by the Workshop Renderer/Visualize stack.
+
+The Workshop-owned browser candidate is not yet a parity replacement. Visualize has an Array-First WebGPU runner with indexed instancing and measured browser-side frame/submit intervals, and a separate Visualize frame-envelope WebGPU backend. The latter currently rejects instanced commands; the Array-First runner uses a simplified XY mapping rather than the current exhibit's full 3D camera, lighting, materials, shadows, articulated rabbit meshes, and animation. These are useful foundations, not an apples-to-apples win.
+
+The comparison is tracked in [Bunnies #8](https://github.com/TrentBest/SingularityBunnies/issues/8), coordinated with [Visualize #64](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/64) and [Renderer #43](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/43). Until equivalent workloads and visual features are measured repeatedly on the same browser/device, no performance winner is claimed and the current Three.js baseline remains in place. Three.js content interoperation is explicitly deferred; first establish and measure the standalone Workshop-owned path.
