@@ -31,13 +31,19 @@ The temporary browser exhibit's procedural rabbit now gives each ear an independ
 
 ## Exhibit scenario
 
-The exhibit uses 12 founders, capacity 4,096, seed `0xB01B1E`, reproduction interval 500 age ticks, maximum age `Number.MAX_SAFE_INTEGER` (age-based removal is effectively disabled for the exhibit), initial energy 1, energy drain 0.0005/tick, minimum reproduction energy 0.5, rest threshold 0.2, resume threshold 0.6, and recovery 0.002/tick. The former 100,000-tick lifespan combined with a fixed population ceiling could cause eventual extinction: once capacity filled, births were rejected while age deaths continued. The demonstration ceiling is now 4,096; this is a larger configured budget, not a measured browser rendering target. The exhibit no longer imposes that artificial age cutoff; energy mortality remains active. The interval is an exhibit-specific configured scenario; the native core's default reproduction interval remains disabled unless configured.
+The exhibit uses 36 founders, capacity 4,096 (displayed to visitors as 4.1k), seed `0xB01B1E`, reproduction interval 500 age ticks, maximum age `Number.MAX_SAFE_INTEGER` (age-based removal is effectively disabled for the exhibit), initial energy 1, energy drain 0.0005/tick, minimum reproduction energy 0.5, rest threshold 0.2, resume threshold 0.6, and recovery 0.002/tick. The former 100,000-tick lifespan combined with a fixed population ceiling could cause eventual extinction: once capacity filled, births were rejected while age deaths continued. The demonstration ceiling is now 4,096; this is a larger configured budget, not a measured browser rendering target. The exhibit no longer imposes that artificial age cutoff; energy mortality remains active. The interval is an exhibit-specific configured scenario; the native core's default reproduction interval remains disabled unless configured.
 
-## Population stress controls
+## Population stress controls and eagle restoration
 
-The field-station census exposes **Add 100**, **Add 500**, and **Add 1,000** controls. Each action inserts no more than the remaining slots under the configured 4,096 browser-exhibit ceiling, assigns monotonically increasing rabbit IDs, and updates the live census immediately. Controls disable when no slots remain. Spawn positions are deterministically distributed within the meadow footprint from the scenario seed, current tick, and stable rabbit ID. Initial heading, target heading, wander-leg duration, and animation phase are also derived from stable identity. Reproduction offsets use the same per-rabbit deterministic mixer rather than consuming a shared random stream.
+The field station begins with **36 resident rabbits**. Each rabbit's procedural body is scaled to 48% of the previous exhibit size so its silhouette reads as a small animal beside the first-person visitor and occupies less of the meadow. Founder positions are distributed across a wider compact footprint.
 
-These are deliberate browser-side stress controls for visitors to explore population growth on the exhibit. They do **not** raise the native .NET capacity, prove a sustainable 4,096-rabbit browser frame rate, or substitute for the opt-in native 100/1k/10k/100k benchmark. The browser scene still creates individual Three.js object hierarchies and remains a temporary, separate presentation simulation.
+The census has one deliberate three-state control:
+
+1. **Run Stress Test** starts a paced population ramp. It adds deterministic cohorts of up to 64 rabbits at a time toward the configured 4,096 ceiling (shown in the UI as **4.1k**), avoiding a single synchronous allocation spike.
+2. **Stop Stress Test** halts further cohort insertion while leaving the current population available for observation.
+3. **Restore Initial Population** starts the eagle restoration sequence. A bounded flock of 64 reusable eagle actors swoops to excess rabbits in waves, attaches each captured rabbit to its eagle, and carries it out of the meadow. The sequence removes only non-founder rabbits; the original 36 residents remain.
+
+The stress control is a browser-exhibit presentation experiment, not a native-host benchmark or a claim that 4,096 rendered rabbit hierarchies sustain a particular frame rate. Eagle removal is a visual restoration sequence and does not model predator/prey ecology or add eagles to the authoritative native simulation. The browser scene remains a temporary, separate Three.js presentation simulation.
 
 ## Simulation contract
 
@@ -59,7 +65,7 @@ The browser's deterministic movement mixer is a compact JavaScript implementatio
 - Click **Enter the Field** to start.
 - WASD / arrows to move; mouse to look; Shift to sprint.
 - E to inspect a nearby rabbit or open the field station census.
-- In the census panel, add 100 / 500 / 1,000 rabbits per action up to the configured 4,096 ceiling; the panel reports remaining slots.
+- In the census panel, run the paced stress test, stop the ramp, then restore the original 36-rabbit warren with the eagle-squadron sequence.
 - Escape releases pointer lock.
 - 1x / 4x / 12x changes simulation speed.
 ## Publication verification
