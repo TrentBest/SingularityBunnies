@@ -17,7 +17,7 @@ For every rabbit:
 - Compact position/orientation, locomotion mode, gait phase, and coarse posture.
 - Low-cost silhouette and material variation.
 - Deterministic behavior independent of whether the rabbit is currently rendered.
-- No per-rabbit heap allocation in the population hot path unless measurement proves the trade-off worthwhile.
+- One caller-owned context and one FSM_API handle per rabbit are now the required behavior baseline. Avoid adding further per-part/per-joint heap objects until the scale benchmark measures the trade-off; preserve the hierarchy through reusable definitions and stable identities.
 
 This tier must support the first large-population milestone. It is not a placeholder that should be discarded; it is the foundation of the ecosystem.
 
