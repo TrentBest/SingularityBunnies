@@ -269,7 +269,7 @@ public sealed class RabbitPopulation
     public PopulationStatistics CaptureStatistics()
     {
         if (Count == 0)
-            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _birthsAttempted, _birthsRejectedCapacity, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0, _totalWanderingRabbitTicks, _totalRestingRabbitTicks, _behaviorFsmUpdates, 0);
+            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _birthsAttempted, _birthsRejectedCapacity, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0, _totalWanderingRabbitTicks, _totalRestingRabbitTicks, _behaviorFsmUpdates, CountBehaviorHandles());
 
         long totalAge = 0;
         double totalEnergy = 0d;
