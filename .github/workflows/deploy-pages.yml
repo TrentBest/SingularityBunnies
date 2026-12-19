@@ -3,9 +3,6 @@ name: deploy-pages
 on:
   push:
     branches: [development]
-    paths:
-      - "site/**"
-      - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -37,3 +34,14 @@ jobs:
       - name: Deploy field station
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published field station
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            --retry 10 --retry-all-errors --retry-delay 3 \
+            "$PAGE_URL" -o deployed-index.html
+          grep -F '<title>SingularityBunnies — The Living Field Station</title>' deployed-index.html
+          grep -F 'The Singularity Workshop / Living Systems' deployed-index.html
+          grep -F 'ENTER THE FIELD' deployed-index.html
