@@ -227,7 +227,8 @@ public sealed class RabbitPopulation
         for (int i = 0; i < Count; i++)
             snapshot[i] = new RabbitSnapshot(_ids[i], _ages[i], _x[i], _y[i], _energy[i], _resting[i] == 0 ? RabbitBehavior.Wandering : RabbitBehavior.Resting)
             {
-                HeadingRadians = _heading[i]
+                HeadingRadians = _heading[i],
+                WanderLegTicksRemaining = _wanderLegRemaining[i]
             };
         return snapshot;
     }
@@ -398,4 +399,8 @@ public readonly record struct RabbitSnapshot(long Id, int AgeTicks, double X, do
     /// <summary>Gets the rabbit's current world-plane heading in radians, normalized to [0, 2π).</summary>
     /// <remarks>This is authoritative locomotion orientation, not an articulated head/ear/joint pose.</remarks>
     public double HeadingRadians { get; init; }
+
+    /// <summary>Remaining ticks in this rabbit's independently seeded wander leg.</summary>
+    /// <remarks>This is diagnostic phase data, not a behaviour-state authority.</remarks>
+    public int WanderLegTicksRemaining { get; init; }
 }
