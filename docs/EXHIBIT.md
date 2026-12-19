@@ -90,3 +90,15 @@ The proof:
 - emits a deterministic top-down diagnostic field map with Visualize's `SvgVisualizerBackend`, plus a JSON provenance manifest.
 
 **Evidence boundary:** this proves the native simulation → Renderer → Visualize CPU/SVG artifact path. The specimen is intentionally top-down and diagnostic; it is not the immersive 3D habitat, a GPU-backed surface, browser-hosted interactivity, or proof of high-population rendering throughput. SVG output, Vulkan offscreen pixel proof, browser-hosted 3D, and physical-GPU performance remain separate acceptance gates. The browser-hosted 3D gap is coordinated in [Visualize #62](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/62).
+
+## SURPS Shop destination boundary
+
+The habitat exhibit now contains a distinct SURPS Shop building in addition to the rabbit census station. Visitors approach the building and press **E** to request entry. This opens an explicit destination-boundary dialog:
+
+> SURPS Shop is hosted on the Singularity Universal Roleplaying System's pages. Do you wish to leave this page?
+
+Choosing to stay closes the dialog and leaves the visitor in the bunny habitat. Choosing to enter opens the shop doors and then navigates to the SURPS Pages destination in the same tab. This is an intentional cross-experience handoff: the visitor is told that they are leaving SingularityBunnies before navigation occurs. No silent redirect or automatic cross-site transition is used.
+
+The SURPS destination owns its own exit behavior. Leaving the SURPS Shop leads into its Singularity City exterior; it does not return the visitor to the bunny habitat. The two sites are separate experiences with a deliberately visible boundary, not one continuous browser scene or shared runtime. The bunny building is an invitation/portal presentation only; it does not own SURPS catalogue, shop, campaign, or commerce state.
+
+The current doorway interaction and navigation are browser-side exhibit behavior. They are not a trusted Workshop host session, shared identity, or StoryBuilder-authoritative runtime transition. StoryBuilder remains the narrative coordination owner for the cross-experience visitor journey.
