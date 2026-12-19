@@ -1,4 +1,4 @@
-using System;
+using System;\nusing System.Linq;
 using NUnit.Framework;
 using SingularityBunnies.Core;
 
@@ -317,6 +317,32 @@ public sealed class RabbitPopulationTests
 
         Assert.That(Math.Abs(turn), Is.LessThanOrEqualTo(maximumTurn + 0.000001d));
         Assert.That(Math.Sqrt(second.X * second.X + second.Y * second.Y), Is.GreaterThan(1d));
+    }
+
+    [Test]
+    public void WanderLegPhasesAreDeterministicButIndependentlySeededPerRabbit()
+    {
+        var scenario = new PopulationScenario(
+            capacity: 128,
+            seed: 0xB01B1E,
+            energyDrainPerTick: 0f,
+            minimumWanderLegTicks: 24,
+            maximumWanderLegTicks: 240);
+        var first = new RabbitPopulation(scenario);
+        var replay = new RabbitPopulation(scenario);
+        first.PopulateHabitat(128, 0d, 0d, 10d);
+        replay.PopulateHabitat(128, 0d, 0d, 10d);
+
+        var firstSnapshot = first.CaptureSnapshot();
+        var replaySnapshot = replay.CaptureSnapshot();
+
+        Assert.That(firstSnapshot, Is.EqualTo(replaySnapshot));
+        Assert.That(firstSnapshot, Has.Length.EqualTo(128));
+        Assert.That(firstSnapshot.Select(rabbit => rabbit.WanderLegTicksRemaining).Distinct().Count(),
+            Is.GreaterThan(16),
+            "Stable rabbit identities should not share one synchronized wander-leg phase.");
+        Assert.That(firstSnapshot.All(rabbit => rabbit.WanderLegTicksRemaining >= 24 &&
+                                                rabbit.WanderLegTicksRemaining <= 240), Is.True);
     }
 
     [Test]
