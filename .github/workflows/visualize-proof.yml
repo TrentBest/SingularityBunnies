@@ -58,7 +58,12 @@ jobs:
       - name: Build and emit native Bunnies → Renderer → Visualize proof
         run: |
           set -euo pipefail
+          dotnet build \
+            SingularityBunnies/integrations/SingularityBunnies.VisualizeProof/SingularityBunnies.VisualizeProof.csproj \
+            --configuration Release \
+            -p:BuildInParallel=false
           dotnet run \
+            --no-build \
             --project SingularityBunnies/integrations/SingularityBunnies.VisualizeProof/SingularityBunnies.VisualizeProof.csproj \
             --configuration Release \
             -- SingularityBunnies/artifacts/bunnies-population.svg
