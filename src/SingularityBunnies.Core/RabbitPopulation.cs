@@ -4,7 +4,7 @@ using TheSingularityWorkshop.FSM_API.IntegerBacked;
 
 namespace SingularityBunnies.Core;
 
-/// <summary>Current high-level activity selected by the rabbit's energy state.</summary>
+/// <summary>Snapshot projection of the rabbit's authoritative integer-backed FSM_API behavior state.</summary>
 public enum RabbitBehavior : byte
 {
     Wandering = 0,
@@ -14,6 +14,7 @@ public enum RabbitBehavior : byte
 /// <summary>Validated, reproducible configuration for one population simulation.</summary>
 public sealed class PopulationScenario
 {
+    private const int MaximumBehaviorProcessGroupCount = 256;
     public PopulationScenario(
         int capacity,
         ulong seed,
@@ -56,7 +57,7 @@ public sealed class PopulationScenario
         if (maximumWanderLegTicks < minimumWanderLegTicks) throw new ArgumentOutOfRangeException(nameof(maximumWanderLegTicks));
         if (!double.IsFinite(maximumTurnRadiansPerTick) || maximumTurnRadiansPerTick <= 0d || maximumTurnRadiansPerTick > Math.PI)
             throw new ArgumentOutOfRangeException(nameof(maximumTurnRadiansPerTick));
-        if (behaviorProcessGroupCount <= 0 || behaviorProcessGroupCount > TheSingularityWorkshop.FSM_API.IntegerBacked.FSM.MaximumSupportedArrayIndex - 1_000 + 1)
+        if (behaviorProcessGroupCount <= 0 || behaviorProcessGroupCount > MaximumBehaviorProcessGroupCount)
             throw new ArgumentOutOfRangeException(nameof(behaviorProcessGroupCount));
         if (behaviorProcessRate < -1 || behaviorProcessRate == 0)
             throw new ArgumentOutOfRangeException(nameof(behaviorProcessRate), "Use -1 for every group update or a positive N for every Nth group update.");
