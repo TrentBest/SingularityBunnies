@@ -190,6 +190,9 @@ public sealed class RabbitPopulation
         if (!double.IsFinite(centerX)) throw new ArgumentOutOfRangeException(nameof(centerX));
         if (!double.IsFinite(centerY)) throw new ArgumentOutOfRangeException(nameof(centerY));
         if (!double.IsFinite(radius) || radius <= 0d) throw new ArgumentOutOfRangeException(nameof(radius));
+        if (!double.IsFinite(centerX - radius) || !double.IsFinite(centerX + radius) ||
+            !double.IsFinite(centerY - radius) || !double.IsFinite(centerY + radius))
+            throw new ArgumentOutOfRangeException(nameof(radius), "The habitat footprint must remain within finite coordinates.");
         if (count > Capacity - Count)
             throw new ArgumentOutOfRangeException(nameof(count), "The requested initial population exceeds remaining capacity.");
 
