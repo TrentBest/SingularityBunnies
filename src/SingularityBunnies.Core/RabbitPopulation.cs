@@ -91,6 +91,8 @@ public readonly record struct PopulationStatistics(
     int Count,
     int Capacity,
     long TotalBirths,
+    long BirthsAttempted,
+    long BirthsRejectedCapacity,
     long AgeDeaths,
     long EnergyDeaths,
     double MeanAgeTicks,
@@ -125,6 +127,8 @@ public sealed class RabbitPopulation
     private long _nextId = 1;
     private long _tick;
     private long _totalBirths;
+    private long _birthsAttempted;
+    private long _birthsRejectedCapacity;
     private long _ageDeaths;
     private long _energyDeaths;
     private long _totalWanderingRabbitTicks;
@@ -237,7 +241,7 @@ public sealed class RabbitPopulation
     public PopulationStatistics CaptureStatistics()
     {
         if (Count == 0)
-            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0, _totalWanderingRabbitTicks, _totalRestingRabbitTicks);
+            return new PopulationStatistics(_tick, 0, Capacity, _totalBirths, _birthsAttempted, _birthsRejectedCapacity, _ageDeaths, _energyDeaths, 0d, 0d, 0f, 0f, 0, _totalWanderingRabbitTicks, _totalRestingRabbitTicks);
 
         long totalAge = 0;
         double totalEnergy = 0d;
@@ -254,7 +258,7 @@ public sealed class RabbitPopulation
         }
 
         return new PopulationStatistics(
-            _tick, Count, Capacity, _totalBirths, _ageDeaths, _energyDeaths,
+            _tick, Count, Capacity, _totalBirths, _birthsAttempted, _birthsRejectedCapacity, _ageDeaths, _energyDeaths,
             totalAge / (double)Count, totalEnergy / Count, minimumEnergy, maximumEnergy, restingCount,
             _totalWanderingRabbitTicks, _totalRestingRabbitTicks);
     }
@@ -331,7 +335,9 @@ public sealed class RabbitPopulation
         }
 
         Count = write;
+        _birthsAttempted += births;
         int actualBirths = Math.Min(births, Capacity - Count);
+        _birthsRejectedCapacity += births - actualBirths;
         for (int i = 0; i < actualBirths; i++)
         {
             AddRabbit(_birthX[i], _birthY[i]);
