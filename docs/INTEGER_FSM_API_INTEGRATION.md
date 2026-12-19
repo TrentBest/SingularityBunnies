@@ -25,6 +25,7 @@ The currently published NuGet 1.0.13 package is not the integer-backed 2.0 devel
 - Git submodule: `dependencies/FSM_API`, pinned to `b9ba716eeace39b1f6ebcfa5e29b0c605536d418`.
 - Native core project: references `../../dependencies/FSM_API/FSM_API/FSM_API.csproj`.
 - Integration proof: `tests/SingularityBunnies.Core.Tests/IntegerFsmApiIntegrationTests.cs` creates an isolated `FSMRuntime`, builds an integer definition with `FSMBuilderInt`, creates an `FSMHandleInt`, and verifies the API's own state/update/transition behavior.
+- Scheduling proof: the same integration suite assigns eight fixture contexts to four distinct integer FSM definitions / processing groups, updates one group per host frame, and verifies each cohort receives one update every four frames. A separate fixture verifies positive `processRate: 3` cadence. This is an API-native scheduling test; it does not yet attach handles to live `RabbitPopulation` entries.
 - CI evidence: [build-and-test #50450914848](https://github.com/TrentBest/SingularityBunnies/actions/runs/50450914848) passed 21 core tests, 7 Renderer adapter tests, and the benchmark-harness build. The logs show the exact pinned FSM_API submodule revision being checked out and the real `FSM_API.dll` being built.
 - Workshop composition evidence: [visualize-proof #50450914771](https://github.com/TrentBest/SingularityBunnies/actions/runs/50450914771) passed with the pinned submodule initialized.
 
@@ -75,7 +76,7 @@ The authoritative current state is `FSMHandleInt.CurrentStateID`. FSM IDs, state
 
 The inspected integer FSM implementation documents direct array-indexed FSM/state IDs from 0 through `FSM.MaximumSupportedArrayIndex` (1,048,575), inclusive. This is the supported **definition/state ID index range**, not a promise that one million rabbit handles or contexts are affordable. The runtime still maintains live handles and bookkeeping collections.
 
-The benchmark must measure actual live handles and contexts, not infer capacity from the ID ceiling. Record at least:
+The benchmark must measure actual live handles and contexts, not infer capacity from the ID ceiling. The opt-in benchmark harness now includes an FSM_API cohort workload at 100, 1k, 10k, and 100k contexts: four processing groups are serviced one group per host frame, with `processRate` -1 and 4 compared. The output records live handles, callbacks, callbacks per frame, frame throughput, elapsed time, allocations, and working set. Record at least:
 
 - rabbit count and independently modeled processes per rabbit;
 - registered definitions, live `FSMHandleInt` handles, and context count;
