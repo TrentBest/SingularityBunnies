@@ -22,7 +22,7 @@ The temporary browser exhibit's procedural rabbit now gives each ear an independ
 
 ## Exhibit scenario
 
-The exhibit uses 12 founders, capacity 96, seed `0xB01B1E`, reproduction interval 500 age ticks, maximum age 100,000 ticks, initial energy 1, energy drain 0.0005/tick, minimum reproduction energy 0.5, rest threshold 0.2, resume threshold 0.6, and recovery 0.002/tick. The interval is an exhibit-specific configured scenario; the native core's default reproduction interval remains disabled unless configured.
+The exhibit uses 12 founders, capacity 256, seed `0xB01B1E`, reproduction interval 500 age ticks, maximum age 100,000 ticks, initial energy 1, energy drain 0.0005/tick, minimum reproduction energy 0.5, rest threshold 0.2, resume threshold 0.6, and recovery 0.002/tick. The interval is an exhibit-specific configured scenario; the native core's default reproduction interval remains disabled unless configured.
 
 ## Simulation contract
 
@@ -34,7 +34,7 @@ The browser's deterministic movement mixer is a compact JavaScript implementatio
 
 - The native .NET core remains the authoritative domain implementation.
 - The browser exhibit source contains a separate JavaScript state loop; its `step()` implementation is now inside the module, but the browser has not yet been runtime-verified and it does not load or invoke `SingularityBunnies.Core.dll`.
-- Habitat food/resource simulation, foraging, predators, genetics/inheritance, persistence, and observer-relative simulation scheduling are not implemented. Short-range personal-space steering exists only in the browser exhibit and currently scans all rabbits per rabbit per tick (quadratic work); it must be replaced by a measured spatial-neighbor strategy before large populations.
+- Habitat food/resource simulation, foraging, predators, genetics/inheritance, persistence, and observer-relative simulation scheduling are not implemented. Short-range personal-space steering exists only in the browser exhibit and now uses a per-tick 2D uniform-grid neighbor lookup (1.5-unit cells, 3×3 neighborhood) rather than scanning the full population for every rabbit. The browser exhibit capacity is 256; this is a configured demonstration ceiling, not a measured throughput or sustainable-ecology claim. Native core population updates still advance every live rabbit each tick.
 - The Renderer adapter still classifies immutable snapshots; it does not reduce simulation cadence.
 - StoryBuilder owns narrative composition. This repository owns the simulation rules and the browser exhibit implementation.
 - A browser host may eventually run the same native .NET 10 core through WebAssembly, but this is not yet an established architecture. Visualize issue #62 owns the source-backed browser-host investigation; do not assume WebAssembly, WebGPU, or WebGL until the supported path is demonstrated.
