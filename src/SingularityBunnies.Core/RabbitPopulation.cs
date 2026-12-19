@@ -23,7 +23,10 @@ public sealed class PopulationScenario
         double movementDistancePerTick = 0.025,
         float? restThreshold = null,
         float? resumeEnergy = null,
-        float restRecoveryPerTick = 0.002f)
+        float restRecoveryPerTick = 0.002f,
+        int minimumWanderLegTicks = 72,
+        int maximumWanderLegTicks = 180,
+        double maximumTurnRadiansPerTick = 0.055)
     {
         if (capacity <= 0) throw new ArgumentOutOfRangeException(nameof(capacity));
         if (reproductionIntervalTicks < 0) throw new ArgumentOutOfRangeException(nameof(reproductionIntervalTicks));
@@ -45,6 +48,10 @@ public sealed class PopulationScenario
             throw new ArgumentOutOfRangeException(nameof(resumeEnergy));
         if (!float.IsFinite(restRecoveryPerTick) || restRecoveryPerTick < 0f)
             throw new ArgumentOutOfRangeException(nameof(restRecoveryPerTick));
+        if (minimumWanderLegTicks <= 0) throw new ArgumentOutOfRangeException(nameof(minimumWanderLegTicks));
+        if (maximumWanderLegTicks < minimumWanderLegTicks) throw new ArgumentOutOfRangeException(nameof(maximumWanderLegTicks));
+        if (!double.IsFinite(maximumTurnRadiansPerTick) || maximumTurnRadiansPerTick <= 0d || maximumTurnRadiansPerTick > Math.PI)
+            throw new ArgumentOutOfRangeException(nameof(maximumTurnRadiansPerTick));
 
         Capacity = capacity;
         Seed = seed;
@@ -57,6 +64,9 @@ public sealed class PopulationScenario
         RestThreshold = resolvedRestThreshold;
         ResumeEnergy = resolvedResumeEnergy;
         RestRecoveryPerTick = restRecoveryPerTick;
+        MinimumWanderLegTicks = minimumWanderLegTicks;
+        MaximumWanderLegTicks = maximumWanderLegTicks;
+        MaximumTurnRadiansPerTick = maximumTurnRadiansPerTick;
     }
 
     public int Capacity { get; }
@@ -70,6 +80,9 @@ public sealed class PopulationScenario
     public float RestThreshold { get; }
     public float ResumeEnergy { get; }
     public float RestRecoveryPerTick { get; }
+    public int MinimumWanderLegTicks { get; }
+    public int MaximumWanderLegTicks { get; }
+    public double MaximumTurnRadiansPerTick { get; }
 }
 
 /// <summary>Aggregate population telemetry captured at one simulation tick.</summary>
@@ -104,6 +117,9 @@ public sealed class RabbitPopulation
     private readonly double[] _y;
     private readonly float[] _energy;
     private readonly byte[] _resting;
+    private readonly double[] _heading;
+    private readonly double[] _targetHeading;
+    private readonly int[] _wanderLegRemaining;
     private readonly double[] _birthX;
     private readonly double[] _birthY;
     private long _nextId = 1;
@@ -128,6 +144,9 @@ public sealed class RabbitPopulation
         _y = new double[scenario.Capacity];
         _energy = new float[scenario.Capacity];
         _resting = new byte[scenario.Capacity];
+        _heading = new double[scenario.Capacity];
+        _targetHeading = new double[scenario.Capacity];
+        _wanderLegRemaining = new int[scenario.Capacity];
         _birthX = new double[scenario.Capacity];
         _birthY = new double[scenario.Capacity];
     }
@@ -144,12 +163,18 @@ public sealed class RabbitPopulation
         if (!double.IsFinite(x)) throw new ArgumentOutOfRangeException(nameof(x));
         if (!double.IsFinite(y)) throw new ArgumentOutOfRangeException(nameof(y));
         if (Count == Capacity) return false;
-        _ids[Count] = _nextId++;
+        long id = _nextId++;
+        uint random = Mix(Seed, 0, id);
+        double heading = random / (double)uint.MaxValue * (Math.PI * 2d);
+        _ids[Count] = id;
         _ages[Count] = 0;
         _x[Count] = x;
         _y[Count] = y;
         _energy[Count] = Scenario.InitialEnergy;
         _resting[Count] = 0;
+        _heading[Count] = heading;
+        _targetHeading[Count] = NormalizeAngle(heading + SignedUnit(Mix(Seed, -1, id)) * (Math.PI * 0.75d));
+        _wanderLegRemaining[Count] = LegDuration(Mix(Seed, -2, id));
         Count++;
         return true;
     }
@@ -236,10 +261,9 @@ public sealed class RabbitPopulation
             // Resting rabbits recover in place; the recovery tick itself remains stationary.
             if (!wasResting)
             {
-                uint random = Mix(Seed, _tick, _ids[i]);
-                double angle = (random / (double)uint.MaxValue) * (Math.PI * 2.0);
-                _x[i] += Math.Cos(angle) * Scenario.MovementDistancePerTick;
-                _y[i] += Math.Sin(angle) * Scenario.MovementDistancePerTick;
+                AdvanceWander(i);
+                _x[i] += Math.Cos(_heading[i]) * Scenario.MovementDistancePerTick;
+                _y[i] += Math.Sin(_heading[i]) * Scenario.MovementDistancePerTick;
             }
 
             if (wasResting) _totalRestingRabbitTicks++;
@@ -251,6 +275,9 @@ public sealed class RabbitPopulation
             _y[write] = _y[i];
             _energy[write] = energy;
             _resting[write] = resting ? (byte)1 : (byte)0;
+            _heading[write] = _heading[i];
+            _targetHeading[write] = _targetHeading[i];
+            _wanderLegRemaining[write] = _wanderLegRemaining[i];
             write++;
 
             // Reproduction is an activity performed during a wandering tick; a rabbit that
@@ -272,6 +299,45 @@ public sealed class RabbitPopulation
             AddRabbit(_birthX[i], _birthY[i]);
             _totalBirths++;
         }
+    }
+
+    private void AdvanceWander(int index)
+    {
+        int remaining = _wanderLegRemaining[index] - 1;
+        if (remaining <= 0)
+        {
+            long id = _ids[index];
+            uint random = Mix(Seed, _tick, id);
+            _targetHeading[index] = NormalizeAngle(_heading[index] + SignedUnit(random) * (Math.PI * 0.9d));
+            _wanderLegRemaining[index] = LegDuration(Mix(Seed, _tick + 1, id));
+        }
+        else _wanderLegRemaining[index] = remaining;
+
+        double delta = ShortestAngleDelta(_heading[index], _targetHeading[index]);
+        double turn = Math.Clamp(delta, -Scenario.MaximumTurnRadiansPerTick, Scenario.MaximumTurnRadiansPerTick);
+        _heading[index] = NormalizeAngle(_heading[index] + turn);
+    }
+
+    private int LegDuration(uint random)
+    {
+        int range = Scenario.MaximumWanderLegTicks - Scenario.MinimumWanderLegTicks + 1;
+        return Scenario.MinimumWanderLegTicks + (int)(random % (uint)range);
+    }
+
+    private static double SignedUnit(uint value) => (value / (double)uint.MaxValue * 2d) - 1d;
+
+    private static double NormalizeAngle(double angle)
+    {
+        double full = Math.PI * 2d;
+        angle %= full;
+        return angle < 0d ? angle + full : angle;
+    }
+
+    private static double ShortestAngleDelta(double from, double to)
+    {
+        double delta = (to - from + Math.PI) % (Math.PI * 2d);
+        if (delta < 0d) delta += Math.PI * 2d;
+        return delta - Math.PI;
     }
 
     private static uint Mix(ulong seed, long tick, long id)
