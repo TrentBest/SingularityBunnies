@@ -95,3 +95,9 @@ The initial benchmark ladder is 100, 1,000, 10,000, and 100,000 rabbits. These a
 5. Upgrade the exhibit to consume the authoritative native simulation through a separate .NET 10 WebAssembly/host bridge, with parity tests before retiring the JavaScript port.
 
 See [the implementation and scale issue](https://github.com/TrentBest/SingularityBunnies/issues/1) for the work plan and [rabbit behaviour issue #3](https://github.com/TrentBest/SingularityBunnies/issues/3) for the next observer-reactive ecology/articulation vertical slice.
+
+## Pages exhibit: SURPS Shop threshold
+
+The development Pages exhibit at `site/index.html` includes a separate SURPS Shop building in the rabbit habitat. Approaching the building and pressing E opens an explicit external-destination confirmation naming the Singularity Universal Roleplaying System Pages. Cancel keeps the visitor in the habitat; confirmation releases pointer lock, opens the shop doors, and navigates to the SURPS Pages destination. The SURPS Shop then owns its own exit journey into Singularity City and does not route the visitor back to this exhibit. See [EXHIBIT.md](docs/EXHIBIT.md) for the interaction and authority boundary.
+
+This is a browser-side visitor handoff prototype. It does not create shared identity, a shared host session, or a cross-site runtime. StoryBuilder remains the owner of canonical visitor narrative and cross-experience continuity.
