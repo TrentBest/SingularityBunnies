@@ -5,8 +5,17 @@
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+  <PropertyGroup>
+    <!-- Prefer the current Workshop Renderer source in a composed workspace; retain the approved package fallback for standalone core CI. -->
+    <WorkshopRendererProjectPath Condition="Exists('$(MSBuildThisFileDirectory)../../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj')">$(MSBuildThisFileDirectory)../../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj</WorkshopRendererProjectPath>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/SingularityBunnies.Core/SingularityBunnies.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WorkshopRendererProjectPath)' != ''">
+    <ProjectReference Include="$(WorkshopRendererProjectPath)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WorkshopRendererProjectPath)' == ''">
     <PackageReference Include="TheSingularityWorkshop.Renderer" Version="0.1.0-alpha.2" />
   </ItemGroup>
 </Project>
