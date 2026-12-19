@@ -39,6 +39,18 @@ jobs:
           repository: TrentBest/FSM_API
           ref: development
           path: FSM_API
+      - name: Checkout ProtocolAi
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.ProtocolAi
+          ref: development
+          path: TheSingularityWorkshop.ProtocolAi
+      - name: Checkout MicroBundleDomain
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
+          ref: development
+          path: TheSingularityWorkshop.MicroBundleDomain
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
