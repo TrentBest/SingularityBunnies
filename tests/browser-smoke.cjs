@@ -27,6 +27,7 @@ const { PNG } = require('pngjs');
     }));
     if (!passportInitial.available || passportInitial.schema !== 1 || !passportInitial.enabled || !passportInitial.recorded)
       throw new Error('Local Workshop passport did not record the Bunnies visit: ' + JSON.stringify(passportInitial));
+    await page.locator('#enter').click();
     await page.locator('#journeyToggle').click();
     if (!(await page.locator('#journeyPanel').isVisible()))
       throw new Error('Workshop journey disclosure panel did not open');
@@ -46,21 +47,34 @@ const { PNG } = require('pngjs');
     if (!resumedPassport.enabled || !resumedPassport.recorded)
       throw new Error('Resume did not restore local journey memory: ' + JSON.stringify(resumedPassport));
 
-    const stressControls = await page.evaluate(() => ({
-      capacity: document.querySelector('#capacity')?.textContent,
-      add100: !!document.querySelector('[data-add-rabbits="100"]'),
-      available: document.querySelector('#stationAvailable')?.textContent
-    }));
-    if (stressControls.capacity !== '4,096' || !stressControls.add100)
-      throw new Error('Population stress controls did not initialize: ' + JSON.stringify(stressControls));
-    await page.evaluate(() => document.querySelector('[data-add-rabbits="100"]').click());
-    await page.waitForFunction(() => document.querySelector('#pop')?.textContent === '112', null, { timeout: 10000 });
-    const stressResult = await page.evaluate(() => ({
+    const initialPopulation = await page.evaluate(() => ({
       population: document.querySelector('#pop')?.textContent,
-      available: document.querySelector('#stationAvailable')?.textContent
+      action: document.querySelector('#populationAction')?.textContent
     }));
-    if (stressResult.population !== '112' || stressResult.available !== '3,984')
-      throw new Error('Population stress action did not update the bounded census: ' + JSON.stringify(stressResult));
+    if (initialPopulation.population !== '36' || initialPopulation.action !== 'RUN STRESS TEST')
+      throw new Error('Compact resident population did not initialize: ' + JSON.stringify(initialPopulation));
+
+    await page.locator('#populationAction').click();
+    await page.waitForFunction(() => Number(document.querySelector('#pop')?.textContent) > 36, null, { timeout: 10000 });
+    const runningState = await page.evaluate(() => ({
+      population: Number(document.querySelector('#pop')?.textContent),
+      action: document.querySelector('#populationAction')?.textContent
+    }));
+    if (runningState.population <= 36 || runningState.action !== 'STOP STRESS TEST')
+      throw new Error('Stress test did not enter its running state: ' + JSON.stringify(runningState));
+
+    await page.locator('#populationAction').click();
+    if ((await page.locator('#populationAction').textContent()) !== 'RESTORE INITIAL POPULATION')
+      throw new Error('Stopping the stress test did not expose the restore action');
+
+    await page.locator('#populationAction').click();
+    await page.waitForFunction(() => document.querySelector('#pop')?.textContent === '36', null, { timeout: 15000 });
+    const restoredState = await page.evaluate(() => ({
+      population: document.querySelector('#pop')?.textContent,
+      action: document.querySelector('#populationAction')?.textContent
+    }));
+    if (restoredState.population !== '36' || restoredState.action !== 'RUN STRESS TEST')
+      throw new Error('Eagle restoration did not return to the initial population: ' + JSON.stringify(restoredState));
 
     const canvasShot = await page.locator('#world canvas').screenshot();
     const png = PNG.sync.read(canvasShot);
