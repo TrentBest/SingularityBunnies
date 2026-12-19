@@ -60,7 +60,11 @@ internal static class Program
                 $"{Percentile(samplesMicroseconds, 0.99):F3}," +
                 $"{allocatedAfter - allocatedBefore},{workingSetBytes},{population.Count},{statistics.RestingCount},{statistics.TotalWanderingRabbitTicks},{statistics.TotalRestingRabbitTicks},{statistics.TotalBirths},{statistics.TotalDeaths}");
         }
-           private static void RunFsmGroupBenchmark(int[] sizes)
+
+        RunFsmGroupBenchmark(sizes);
+    }
+
+    private static void RunFsmGroupBenchmark(int[] sizes)
     {
         const int groupCount = 4;
         const int warmupFrames = 100;
@@ -139,9 +143,6 @@ internal static class Program
         public string Name { get; set; } = "rabbit.fsm-benchmark";
         public bool IsValid { get; set; } = true;
         public long Updates { get; set; }
-    }
-
- RunFsmGroupBenchmark(sizes);
     }
 
     private static double Percentile(double[] sortedSamples, double percentile)
