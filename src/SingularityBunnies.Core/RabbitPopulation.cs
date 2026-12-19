@@ -179,6 +179,37 @@ public sealed class RabbitPopulation
         return true;
     }
 
+    /// <summary>
+    /// Seeds a reproducible, area-uniform population inside a circular habitat footprint.
+    /// This is geometric initialization only; it does not model habitat suitability or resources.
+    /// </summary>
+    /// <returns>The number of rabbits added.</returns>
+    public int PopulateHabitat(int count, double centerX, double centerY, double radius)
+    {
+        if (count < 0) throw new ArgumentOutOfRangeException(nameof(count));
+        if (!double.IsFinite(centerX)) throw new ArgumentOutOfRangeException(nameof(centerX));
+        if (!double.IsFinite(centerY)) throw new ArgumentOutOfRangeException(nameof(centerY));
+        if (!double.IsFinite(radius) || radius <= 0d) throw new ArgumentOutOfRangeException(nameof(radius));
+        if (count > Capacity - Count)
+            throw new ArgumentOutOfRangeException(nameof(count), "The requested initial population exceeds remaining capacity.");
+
+        for (int i = 0; i < count; i++)
+        {
+            long id = _nextId;
+            double radialUnit = Mix(Seed, -3, id) / (double)uint.MaxValue;
+            double angularUnit = Mix(Seed, -4, id) / (double)uint.MaxValue;
+            double distance = radius * Math.Sqrt(radialUnit);
+            double angle = angularUnit * (Math.PI * 2d);
+            double x = centerX + (Math.Cos(angle) * distance);
+            double y = centerY + (Math.Sin(angle) * distance);
+            if (!double.IsFinite(x) || !double.IsFinite(y))
+                throw new ArgumentOutOfRangeException(nameof(radius), "The habitat footprint produces non-finite coordinates.");
+            AddRabbit(x, y);
+        }
+
+        return count;
+    }
+
     /// <summary>Advances the simulation by a non-negative number of fixed ticks.</summary>
     public void Advance(int ticks = 1)
     {
