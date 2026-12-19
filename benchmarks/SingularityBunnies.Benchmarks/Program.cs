@@ -1,8 +1,6 @@
 using System;
 using System.Diagnostics;
 using SingularityBunnies.Core;
-using TheSingularityWorkshop.FSM_API;
-using TheSingularityWorkshop.FSM_API.IntegerBacked;
 
 internal static class Program
 {
@@ -72,41 +70,26 @@ internal static class Program
         int[] processRates = { -1, 4 };
 
         Console.WriteLine();
-        Console.WriteLine("FSM_API integer processing-group benchmark");
-        Console.WriteLine("Population,Groups,ProcessRate,MeasuredFrames,ElapsedMs,FramesPerSecond,Callbacks,CallbacksPerFrame,AllocatedBytes,WorkingSetBytes,LiveHandles");
+        Console.WriteLine("Live rabbit FSM_API processing-group benchmark");
+        Console.WriteLine("Population,Groups,ProcessRate,MeasuredFrames,ElapsedMs,FramesPerSecond,FsmUpdates,FsmUpdatesPerFrame,AllocatedBytes,WorkingSetBytes,LiveHandles");
 
         foreach (int size in sizes)
         {
             foreach (int processRate in processRates)
             {
-                var runtime = new FSMRuntime();
-                for (int group = 0; group < groupCount; group++)
-                {
-                    int fsmId = 100 + group;
-                    var definition = new FSMBuilderInt(
-                            fsmID: fsmId,
-                            processRate: processRate,
-                            processingGroupID: group)
-                        .State(0, onUpdate: state => ((RabbitFsmBenchmarkContext)state).Updates++)
-                        .WithInitialState(0)
-                        .BuildDefinition();
-                    runtime.Register(definition, processingGroupID: group);
-                }
-
-                var contexts = new RabbitFsmBenchmarkContext[size];
+                var scenario = new PopulationScenario(
+                    capacity: size,
+                    seed: 0xBADD1EUL,
+                    energyDrainPerTick: 0f,
+                    movementDistancePerTick: 0d,
+                    behaviorProcessGroupCount: groupCount,
+                    behaviorProcessRate: processRate);
+                var population = new RabbitPopulation(scenario);
                 for (int i = 0; i < size; i++)
-                {
-                    int group = (i + 1) % groupCount;
-                    contexts[i] = new RabbitFsmBenchmarkContext();
-                    runtime.CreateInstance(100 + group, contexts[i]);
-                }
+                    population.AddRabbit(i * 0.01, 0d);
 
-                for (int frame = 0; frame < warmupFrames; frame++)
-                    runtime.Update(frame % groupCount);
-
-                long callbacksBefore = 0;
-                for (int i = 0; i < contexts.Length; i++)
-                    callbacksBefore += contexts[i].Updates;
+                population.Advance(warmupFrames);
+                long updatesBefore = population.CaptureStatistics().BehaviorFsmUpdates;
 
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
@@ -114,35 +97,21 @@ internal static class Program
 
                 long allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
                 long elapsedStart = Stopwatch.GetTimestamp();
-                for (int frame = 0; frame < measuredFrames; frame++)
-                    runtime.Update(frame % groupCount);
+                population.Advance(measuredFrames);
                 long elapsedEnd = Stopwatch.GetTimestamp();
                 long allocatedAfter = GC.GetTotalAllocatedBytes(precise: true);
 
-                long callbacksAfter = 0;
-                for (int i = 0; i < contexts.Length; i++)
-                    callbacksAfter += contexts[i].Updates;
-
+                PopulationStatistics statistics = population.CaptureStatistics();
                 double elapsedSeconds = (elapsedEnd - elapsedStart) / (double)Stopwatch.Frequency;
-                long callbacks = callbacksAfter - callbacksBefore;
+                long updates = statistics.BehaviorFsmUpdates - updatesBefore;
                 long workingSetBytes = Process.GetCurrentProcess().WorkingSet64;
-                int liveHandles = 0;
-                for (int group = 0; group < groupCount; group++)
-                    liveHandles += runtime.GetHandleCount(group);
 
                 Console.WriteLine(
                     $"{size},{groupCount},{processRate},{measuredFrames},{elapsedSeconds * 1_000:F3}," +
-                    $"{measuredFrames / elapsedSeconds:F1},{callbacks},{callbacks / (double)measuredFrames:F2}," +
-                    $"{allocatedAfter - allocatedBefore},{workingSetBytes},{liveHandles}");
+                    $"{measuredFrames / elapsedSeconds:F1},{updates},{updates / (double)measuredFrames:F2}," +
+                    $"{allocatedAfter - allocatedBefore},{workingSetBytes},{statistics.BehaviorFsmHandleCount}");
             }
         }
-    }
-
-    private sealed class RabbitFsmBenchmarkContext : IStateContext
-    {
-        public string Name { get; set; } = "rabbit.fsm-benchmark";
-        public bool IsValid { get; set; } = true;
-        public long Updates { get; set; }
     }
 
     private static double Percentile(double[] sortedSamples, double percentile)
