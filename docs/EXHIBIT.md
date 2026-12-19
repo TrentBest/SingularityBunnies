@@ -122,3 +122,17 @@ Choosing to stay closes the dialog and leaves the visitor in the bunny habitat. 
 The SURPS destination owns its own exit behavior. Leaving the SURPS Shop leads into its Singularity City exterior; it does not return the visitor to the bunny habitat. The two sites are separate experiences with a deliberately visible boundary, not one continuous browser scene or shared runtime. The bunny building is an invitation/portal presentation only; it does not own SURPS catalogue, shop, campaign, or commerce state.
 
 The current doorway interaction and navigation are browser-side exhibit behavior. They are not a trusted Workshop host session, shared identity, or StoryBuilder-authoritative runtime transition. StoryBuilder remains the narrative coordination owner for the cross-experience visitor journey.
+
+## 2026-12-19 Workshop-native rendering directive
+
+The Three.js browser scene described above is legacy migration debt, not an approved production renderer. The production Pages artifact must not import Three.js from a CDN, contain `THREE.*` calls, or interoperate with an external rendering framework. Do not add Three.js interop as a temporary bridge.
+
+The target is the Workshop-owned path:
+
+`native Bunnies snapshots → Bunnies host adapter → Renderer observer-relative selection / Event Horizon → Visualize WebGPU execution`
+
+Visualize's existing [Starbase 01 WebGPU runner](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/tree/development/samples/Starbase01/WebGpuRunner) is the starting browser manifestation, not a Bunnies-owned renderer to copy. It already demonstrates deterministic 3D geometry, a perspective observer, host-supplied pose/projection/viewport, and bounded camera walkabout. It does not yet consume live Renderer-selected Bunnies frames or implement Physics collision, so those gaps must be closed in the owning repositories.
+
+The native .NET simulation remains authoritative. The browser must not keep a second independent rabbit simulation in the production path. Renderer owns observer-relative representation and work selection; Visualize owns geometry/resource manifestation and GPU execution; the host owns camera/input/lifecycle and Physics integration; FSM_UserIO owns semantic input; StoryBuilder owns visitor narrative.
+
+Migration acceptance is tracked in [Bunnies #8](https://github.com/TrentBest/SingularityBunnies/issues/8), coordinated with [Visualize #62](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/62), [Visualize #64](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/64), and [Renderer #43](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/43). No SVG or offscreen proof may be described as an interactive browser 3D surface. No GPU or performance parity claim is valid until actual browser output and equivalent workload are verified.
