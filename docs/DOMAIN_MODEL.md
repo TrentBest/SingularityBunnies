@@ -70,7 +70,7 @@ These are explicit domain gaps, not hidden features:
 - persistence, save/restore, and scenario serialization;
 - Bunnies-to-Renderer `RenderFrame` production and a separate .NET 10 host that composes Renderer with Visualize.
 
-The current reproduction rule is a deliberately simple interval-based population mechanic. It is not a biological reproduction model. The current two-dimensional movement is deterministic persistent-leg wandering, not navigation, collision avoidance, or habitat-aware locomotion. It reduces per-tick heading jitter but does not yet solve the observed far-corner clustering through forage, shelter, terrain, or spatial goals.
+The current reproduction rule is a deliberately simple interval-based population mechanic. It is not a biological reproduction model. The native core's current two-dimensional movement is deterministic persistent-leg wandering, not navigation, collision avoidance, or habitat-aware locomotion. Separately, the Pages exhibit now has a first browser-only correction: seeded persistent wander legs, per-rabbit home-range anchors, gentle return steering, local separation, and boundary steering. These implementations are not yet unified by an authoritative simulation bridge; the browser separation pass is quadratic and only appropriate for the current small exhibit population. Neither implementation yet models forage patches, burrow choice, terrain costs, or social-group goals.
 
 ## Observer and presentation boundary
 
