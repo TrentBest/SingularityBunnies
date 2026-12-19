@@ -26,7 +26,7 @@ The temporary browser exhibit's procedural rabbit now gives each ear an independ
 
 ## Exhibit scenario
 
-The exhibit uses 12 founders, capacity 256, seed `0xB01B1E`, reproduction interval 500 age ticks, maximum age 100,000 ticks, initial energy 1, energy drain 0.0005/tick, minimum reproduction energy 0.5, rest threshold 0.2, resume threshold 0.6, and recovery 0.002/tick. The interval is an exhibit-specific configured scenario; the native core's default reproduction interval remains disabled unless configured.
+The exhibit uses 12 founders, capacity 256, seed `0xB01B1E`, reproduction interval 500 age ticks, maximum age `Number.MAX_SAFE_INTEGER` (age-based removal is effectively disabled for the exhibit), initial energy 1, energy drain 0.0005/tick, minimum reproduction energy 0.5, rest threshold 0.2, resume threshold 0.6, and recovery 0.002/tick. The former 100,000-tick lifespan combined with the fixed 256-rabbit ceiling caused a guaranteed eventual extinction: once capacity filled, births were rejected while age deaths continued. The exhibit no longer imposes that artificial age cutoff; energy mortality remains active. The interval is an exhibit-specific configured scenario; the native core's default reproduction interval remains disabled unless configured.
 
 ## Simulation contract
 
