@@ -63,7 +63,7 @@ public sealed class RabbitGestureAdapterTests
             RabbitGestureKind.Dig,
             new[] { "root", "pelvis", "head" });
 
-        Assert.That(missing, Is.Ordered.Using(StringComparer.Ordinal));
+        Assert.That(missing, Is.EqualTo(missing.OrderBy(name => name, StringComparer.Ordinal)));
         Assert.That(missing, Does.Contain("forepaw_left"));
         Assert.That(missing, Does.Contain("forepaw_right"));
         Assert.That(missing, Does.Contain("hindpaw_left"));
