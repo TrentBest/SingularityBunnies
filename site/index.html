@@ -109,7 +109,7 @@ function makeRabbit(id,x,z,energy=1,age=0){
  legTicks:45+Math.floor(rand()*100),phase:rand()*6.28,mesh:root,body,ears,legs};
 }
 // The browser exhibit is a standalone presentation scenario until the native host bridge exists.
-const scenario={capacity:256,seed:0xB01B1E,reproductionIntervalTicks:500,maximumAgeTicks:100000,initialEnergy:1,energyDrainPerTick:0.0005,minimumReproductionEnergy:0.5,movementDistancePerTick:0.025,restThreshold:0.2,resumeEnergy:0.6,restRecoveryPerTick:0.002};
+const scenario={capacity:256,seed:0xB01B1E,reproductionIntervalTicks:500,maximumAgeTicks:Number.MAX_SAFE_INTEGER,initialEnergy:1,energyDrainPerTick:0.0005,minimumReproductionEnergy:0.5,movementDistancePerTick:0.025,restThreshold:0.2,resumeEnergy:0.6,restRecoveryPerTick:0.002};
 let rabbits=[],tick=0,births=0,ageDeaths=0,energyDeaths=0,nextId=1,selected=null,simSpeed=4;
 function mix(seedValue,tickValue,idValue){
  let value=(seedValue^Math.imul(tickValue+1,0x9e3779b1)^Math.imul(idValue+1,0x85ebca6b))>>>0;
