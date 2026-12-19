@@ -31,7 +31,7 @@ The browser's deterministic movement mixer is a compact JavaScript implementatio
 - Habitat food/resource simulation, foraging, predators, genetics/inheritance, persistence, and observer-relative simulation scheduling are not implemented. Short-range personal-space steering exists only in the browser exhibit and currently scans all rabbits per rabbit per tick (quadratic work); it must be replaced by a measured spatial-neighbor strategy before large populations.
 - The Renderer adapter still classifies immutable snapshots; it does not reduce simulation cadence.
 - StoryBuilder owns narrative composition. This repository owns the simulation rules and the browser exhibit implementation.
-- The future upgrade is a separately hosted .NET 10 WebAssembly bridge that invokes the same native core, after it can be built and validated in CI.
+- A browser host may eventually run the same native .NET 10 core through WebAssembly, but this is not yet an established architecture. Visualize issue #62 owns the source-backed browser-host investigation; do not assume WebAssembly, WebGPU, or WebGL until the supported path is demonstrated.
 
 ## Controls
 
@@ -47,7 +47,7 @@ The Pages workflow runs for every push to `development` (and can also be started
 
 ## 2026-12-19 publication-gate correction
 
-The first Pages run after the browser bootstrap repair did not deploy: its validation expected the literal substring `let tick=0`, while the implementation declares `tick` in a grouped state declaration (`let rabbits=[],tick=0,...`). The native/core validation workflow passed, but Pages correctly stopped before artifact upload. The gate now checks declaration/initialization patterns with regular expressions rather than whitespace-sensitive exact substrings, then runs `node --check` on the extracted module. This repairs a false-negative in the deployment gate; it does not establish browser runtime correctness. The next acceptance step is a real headless-browser load that captures module/import errors and confirms the rendered scene is not merely a green canvas. Until that test passes, the exhibit remains runtime-unverified.
+The first Pages run after the browser bootstrap repair did not deploy because the gate expected the whitespace-sensitive literal `let tick=0`, while the source used a grouped declaration. The gate was corrected to inspect declaration/initialization patterns and syntax-check the extracted module. A later Playwright/Chromium run on commit `aa3a0e95` passed: it captured the presented canvas screenshot, found varied pixels, reported no uncaught page/console errors, observed the initialized population HUD, and confirmed the simulation tick advanced. The same run deployed the Pages artifact and passed the post-deploy HTML smoke check. This closes the prior browser-CI startup/render gate for the current Three.js exhibit; it does not verify the user's physical GPU/browser, FSM_UserIO controls, native simulation integration, or Workshop-native browser hosting.
 
 
 ## Headless browser acceptance gate
