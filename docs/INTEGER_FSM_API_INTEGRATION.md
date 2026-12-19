@@ -1,6 +1,6 @@
 # Integer-Backed FSM_API Integration Contract
 
-**Status:** implementation requirement and source-verified integration plan. The native Bunnies core does not yet reference FSM_API; this document must not be read as evidence that integration is complete.
+**Status:** integer source dependency and API integration smoke test are implemented and CI-verified. The full native rabbit behavior migration is not complete; this document distinguishes the verified dependency/API proof from the remaining behavioral migration.
 
 ## Decision
 
@@ -18,7 +18,17 @@ The inspected FSM_API development revision is:
 - Integer implementation: `FSM_API/IntegerBacked/`
 - Integer regression suite: `Tests/IntegerBacked/`
 
-The currently published NuGet 1.0.13 package is not the integer-backed 2.0 development API. Do not add a PackageReference to 1.0.13 and claim integer-runtime integration. Consume the actual FSM_API development source at a pinned revision through a repository-source dependency, and make the dependency revision visible in CI and documentation. Do not publish or change FSM_API's version as part of this consumer work.
+The currently published NuGet 1.0.13 package is not the integer-backed 2.0 development API. Bunnies now consumes the actual source through the `dependencies/FSM_API` Git submodule, pinned to the inspected commit, and references `FSM_API/FSM_API.csproj` from the native core project. CI initializes the submodule and builds the real net10.0 FSM_API assembly. Do not replace this with a PackageReference to 1.0.13 or publish/change FSM_API's version as part of this consumer work.
+
+## Current verified integration checkpoint
+
+- Git submodule: `dependencies/FSM_API`, pinned to `b9ba716eeace39b1f6ebcfa5e29b0c605536d418`.
+- Native core project: references `../../dependencies/FSM_API/FSM_API/FSM_API.csproj`.
+- Integration proof: `tests/SingularityBunnies.Core.Tests/IntegerFsmApiIntegrationTests.cs` creates an isolated `FSMRuntime`, builds an integer definition with `FSMBuilderInt`, creates an `FSMHandleInt`, and verifies the API's own state/update/transition behavior.
+- CI evidence: [build-and-test #50450914848](https://github.com/TrentBest/SingularityBunnies/actions/runs/50450914848) passed 21 core tests, 7 Renderer adapter tests, and the benchmark-harness build. The logs show the exact pinned FSM_API submodule revision being checked out and the real `FSM_API.dll` being built.
+- Workshop composition evidence: [visualize-proof #50450914771](https://github.com/TrentBest/SingularityBunnies/actions/runs/50450914771) passed with the pinned submodule initialized.
+
+**Important remaining gap:** `RabbitPopulation` still contains the original `RabbitBehavior` projection and `_resting` array-based decision path. The new test proves that Bunnies consumes and executes the real integer FSM_API; it does not yet prove that live rabbit behavior is driven by FSM_API. The next implementation slice must move wandering/resting and then perception/ears/locomotion into actual FSM_API handles, deriving snapshots from `FSMHandleInt.CurrentStateID` rather than retaining a parallel behavioral authority.
 
 ## Verified integer API
 
@@ -132,8 +142,8 @@ These are research inputs, not permission to hardcode every reported pattern as 
 
 ## Acceptance gates
 
-1. Bunnies references the pinned FSM_API source and CI builds/tests against it.
-2. A single rabbit runs multiple real `FSMHandleInt` handles with distinct contexts; no local state-machine runtime exists.
+1. [Complete] Bunnies references the pinned FSM_API source and CI builds/tests against it; the integer API smoke test passes.
+2. [Next] A single rabbit runs multiple real `FSMHandleInt` handles with distinct contexts; remove the legacy array-driven behavior authority.
 3. A two-rabbit deterministic test proves independently evolving ear/perception/locomotion states and stable identities.
 4. Current-state snapshots are projections of FSM_API handles, not a second state authority.
 5. Population benchmarks report real handle/context counts and compare identical seeded logical workloads.
