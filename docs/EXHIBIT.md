@@ -13,10 +13,11 @@ The browser exhibit's module boundary was repaired in commit `d196a97`; browser 
 ## Visitor experience
 
 - First-person meadow with pointer-lock mouse look, WASD movement, sprint, and interaction.
-- A field station census panel and live HUD.
+- A field station census panel and live HUD, including the configured population ceiling and remaining slots.
 - Individual rabbit inspection showing stable ID, age, energy, and current behavior.
 - Procedural rabbit silhouettes, meadow, burrows, trees, field station, and perimeter.
 - Simulation speed controls (1x, 4x, 12x) that change fixed simulation ticks per wall-clock second, not the domain rules.
+- Explicit population stress controls in the census panel: add 100, 500, or 1,000 individually seeded rabbits per action, bounded by the 4,096 configured browser-exhibit ceiling. Each rabbit's initial heading, target, gait phase, and spawn location derive from the scenario seed, tick, and stable ID; visitor-added cohorts do not consume the reproduction RNG stream.
 
 ## Rabbit model — current visual slice
 
@@ -29,6 +30,12 @@ The temporary browser exhibit's procedural rabbit now gives each ear an independ
 ## Exhibit scenario
 
 The exhibit uses 12 founders, capacity 4,096, seed `0xB01B1E`, reproduction interval 500 age ticks, maximum age `Number.MAX_SAFE_INTEGER` (age-based removal is effectively disabled for the exhibit), initial energy 1, energy drain 0.0005/tick, minimum reproduction energy 0.5, rest threshold 0.2, resume threshold 0.6, and recovery 0.002/tick. The former 100,000-tick lifespan combined with a fixed population ceiling could cause eventual extinction: once capacity filled, births were rejected while age deaths continued. The demonstration ceiling is now 4,096; this is a larger configured budget, not a measured browser rendering target. The exhibit no longer imposes that artificial age cutoff; energy mortality remains active. The interval is an exhibit-specific configured scenario; the native core's default reproduction interval remains disabled unless configured.
+
+## Population stress controls
+
+The field-station census exposes **Add 100**, **Add 500**, and **Add 1,000** controls. Each action inserts no more than the remaining slots under the configured 4,096 browser-exhibit ceiling, assigns monotonically increasing rabbit IDs, and updates the live census immediately. Controls disable when no slots remain. Spawn positions are deterministically distributed within the meadow footprint from the scenario seed, current tick, and stable rabbit ID. Initial heading, target heading, wander-leg duration, and animation phase are also derived from stable identity. Reproduction offsets use the same per-rabbit deterministic mixer rather than consuming a shared random stream.
+
+These are deliberate browser-side stress controls for visitors to explore population growth on the exhibit. They do **not** raise the native .NET capacity, prove a sustainable 4,096-rabbit browser frame rate, or substitute for the opt-in native 100/1k/10k/100k benchmark. The browser scene still creates individual Three.js object hierarchies and remains a temporary, separate presentation simulation.
 
 ## Simulation contract
 
