@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const { PNG } = require('pngjs');
 
 (async () => {
   const browser = await chromium.launch({
@@ -18,43 +19,32 @@ const { chromium } = require('playwright');
     await page.waitForSelector('#world canvas', { timeout: 15000 });
     await page.waitForTimeout(1800);
 
-    const state = await page.evaluate(() => {
-      const canvas = document.querySelector('#world canvas');
-      const gl = canvas && (canvas.getContext('webgl2') || canvas.getContext('webgl'));
-      if (!canvas || !gl) return { hasCanvas: !!canvas, hasWebGL: !!gl };
-      const pixels = new Uint8Array(4 * 20 * 20);
-      const colors = new Set();
-      for (let y = 0; y < 20; y++) {
-        for (let x = 0; x < 20; x++) {
-          const offset = (y * 20 + x) * 4;
-          gl.readPixels(
-            Math.floor((x + 0.5) * canvas.width / 20),
-            Math.floor((y + 0.5) * canvas.height / 20),
-            1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels.subarray(offset, offset + 4)
-          );
-          colors.add(Array.from(pixels.subarray(offset, offset + 3)).join(','));
-        }
+    const canvasShot = await page.locator('#world canvas').screenshot();
+    const png = PNG.sync.read(canvasShot);
+    const colors = new Set();
+    for (let y = 0; y < 20; y++) {
+      for (let x = 0; x < 20; x++) {
+        const px = Math.floor((y * png.height / 20) * png.width + (x + 0.5) * png.width / 20) * 4;
+        colors.add(Array.from(png.data.subarray(px, px + 3)).join(','));
       }
-      return {
-        hasCanvas: true,
-        hasWebGL: true,
-        width: canvas.width,
-        height: canvas.height,
-        distinctSampledColors: colors.size,
-        population: document.querySelector('#pop')?.textContent,
-        tick: document.querySelector('#tick')?.textContent,
-        introPresent: !!document.querySelector('#intro')
-      };
-    });
+    }
+    const state = await page.evaluate(() => ({
+      hasCanvas: !!document.querySelector('#world canvas'),
+      width: document.querySelector('#world canvas')?.width ?? 0,
+      height: document.querySelector('#world canvas')?.height ?? 0,
+      population: document.querySelector('#pop')?.textContent,
+      tick: document.querySelector('#tick')?.textContent,
+      introPresent: !!document.querySelector('#intro')
+    }));
+    state.distinctSampledColors = colors.size;
 
     if (!state.hasCanvas || !state.hasWebGL) throw new Error('Exhibit did not create a WebGL canvas: ' + JSON.stringify(state));
     if (state.width < 640 || state.height < 400) throw new Error('WebGL canvas has invalid dimensions: ' + JSON.stringify(state));
+    if (pageErrors.length) throw new Error('Browser page errors: ' + pageErrors.join(' | '));
+    if (consoleErrors.length) throw new Error('Browser console errors: ' + consoleErrors.join(' | '));
     if (state.distinctSampledColors < 8) throw new Error('Rendered scene appears blank or flat: ' + JSON.stringify(state));
     if (!state.population || state.population === '—') throw new Error('Population HUD did not initialize: ' + JSON.stringify(state));
     if (!state.tick || state.tick === '—' || Number(state.tick.replaceAll(',', '')) < 1) throw new Error('Simulation tick did not advance: ' + JSON.stringify(state));
-    if (pageErrors.length) throw new Error('Browser page errors: ' + pageErrors.join(' | '));
-    if (consoleErrors.length) throw new Error('Browser console errors: ' + consoleErrors.join(' | '));
-
     console.log('Browser exhibit smoke test passed:', JSON.stringify(state));
   } finally {
     await browser.close();
