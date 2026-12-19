@@ -94,7 +94,9 @@ public sealed class PopulationScenario
     public int MinimumWanderLegTicks { get; }
     public int MaximumWanderLegTicks { get; }
     public double MaximumTurnRadiansPerTick { get; }
+    /// <summary>Number of stable rabbit cohorts distributed across FSM_API processing groups (1–256).</summary>
     public int BehaviorProcessGroupCount { get; }
+    /// <summary>FSM_API process rate: -1 for every group update or a positive N for every Nth group update.</summary>
     public int BehaviorProcessRate { get; }
 }
 
