@@ -53,6 +53,21 @@ jobs:
           Path("/tmp/exhibit-module.mjs").write_text(module, encoding="utf-8")
           PY
           node --check /tmp/exhibit-module.mjs
+      - name: Install headless browser test dependencies
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Verify live browser rendering before publication
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --directory site >/tmp/bunnies-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/browser-smoke.cjs
       - name: Upload field station
         uses: actions/upload-pages-artifact@v3
         with:
