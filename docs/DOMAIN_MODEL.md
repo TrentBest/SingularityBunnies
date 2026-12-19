@@ -44,6 +44,11 @@ Newborns therefore do not age, move, reproduce, or consume energy on their birth
 
 Activity counters count surviving rabbit-ticks that complete the corresponding behavior update. A rabbit removed for age before its update, or removed by energy death during the active update, does not contribute a completed activity tick.
 
+### FSM_API cohort scheduling
+
+`PopulationScenario.BehaviorProcessGroupCount` configures G stable cohorts. Each rabbit is assigned by stable identity (`RabbitId % G`), so compaction does not reshuffle membership. The host advances one group per simulation tick in round-robin order; `BehaviorProcessRate = -1` executes on every group update, while a positive N executes on every Nth update call for that group. The effective per-rabbit cadence is therefore G ticks at rate -1, or G × N ticks at positive rate N.
+
+`RabbitPopulation.Advance()` continues numeric age/energy/mortality accounting and locomotion every tick. The Wandering/Resting FSM callback and its behavior decision execute only when the rabbit's cohort is serviced. Its `FSMHandleInt` remains registered and retains its current state between service calls. A delayed rest/resume transition is an intentional consequence of a lower decision cadence; scenarios must choose energy thresholds/drain rates that remain viable at their configured cadence. The scenario accepts -1 or positive process rates; manual/event-driven rate 0 is not exposed through this population host yet.
 ## Gestures consumer integration proof
 
 The optional `integrations/SingularityBunnies.GesturesAdapter` project references the pinned Gestures development source through `dependencies/Gestures`. It resolves an explicit caller-selected `RabbitGestureKind` to the reusable `RabbitGestureCatalog` procedure, derives bounded variation from the stable `RabbitSnapshot.Id`, evaluates a deterministic reference pose, and reports missing transform identities against a supplied rig vocabulary. Adapter tests cover replay, different per-rabbit fingerprints, population iteration-order independence, and mapping diagnostics.
