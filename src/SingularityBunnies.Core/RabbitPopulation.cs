@@ -165,7 +165,7 @@ public sealed class RabbitPopulation
         if (Count == Capacity) return false;
         long id = _nextId++;
         uint random = Mix(Seed, 0, id);
-        double heading = random / (double)uint.MaxValue * (Math.PI * 2d);
+        double heading = random / ((double)uint.MaxValue + 1d) * (Math.PI * 2d);
         _ids[Count] = id;
         _ages[Count] = 0;
         _x[Count] = x;
