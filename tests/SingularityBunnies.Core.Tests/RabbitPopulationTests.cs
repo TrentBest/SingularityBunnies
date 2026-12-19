@@ -443,6 +443,59 @@ public sealed class RabbitPopulationTests
     }
 
     [Test]
+    public void LiveRabbitFsmProcessRateDefersTransitionsUntilTheConfiguredGroupUpdate()
+    {
+        var scenario = new PopulationScenario(
+            capacity: 1,
+            seed: 0xBABB1E,
+            energyDrainPerTick: 0.1f,
+            restThreshold: 0.8f,
+            resumeEnergy: 0.95f,
+            behaviorProcessRate: 3);
+        var population = new RabbitPopulation(scenario);
+        population.AddRabbit();
+
+        population.Advance(2);
+
+        Assert.That(population.CaptureSnapshot()[0].Behavior, Is.EqualTo(RabbitBehavior.Wandering));
+        Assert.That(population.CaptureStatistics().BehaviorFsmUpdates, Is.Zero);
+
+        population.Advance();
+
+        Assert.That(population.CaptureSnapshot()[0].Behavior, Is.EqualTo(RabbitBehavior.Resting));
+        Assert.That(population.CaptureStatistics().BehaviorFsmUpdates, Is.EqualTo(1));
+        Assert.That(population.CaptureStatistics().BehaviorFsmHandleCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void LiveRabbitFsmCohortMembershipSurvivesPopulationCompaction()
+    {
+        var scenario = new PopulationScenario(
+            capacity: 2,
+            seed: 0xBABB1E,
+            maximumAgeTicks: 5,
+            energyDrainPerTick: 0f,
+            movementDistancePerTick: 0d,
+            behaviorProcessGroupCount: 4);
+        var population = new RabbitPopulation(scenario);
+        population.AddRabbit();
+        population.Advance();
+        population.AddRabbit(10d, 0d);
+
+        population.Advance(4);
+        Assert.That(population.CaptureSnapshot().Select(rabbit => rabbit.Id), Is.EqualTo(new long[] { 1, 2 }));
+
+        population.Advance();
+
+        var snapshot = population.CaptureSnapshot();
+        Assert.That(snapshot, Has.Length.EqualTo(1));
+        Assert.That(snapshot[0].Id, Is.EqualTo(2));
+        Assert.That(snapshot[0].AgeTicks, Is.EqualTo(5));
+        Assert.That(population.CaptureStatistics().BehaviorFsmUpdates, Is.EqualTo(4));
+        Assert.That(population.CaptureStatistics().BehaviorFsmHandleCount, Is.EqualTo(1));
+    }
+
+    [Test]
     public void ScenarioRejectsInvalidWanderParameters()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PopulationScenario(1, 1, minimumWanderLegTicks: 0));
