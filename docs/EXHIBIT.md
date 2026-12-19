@@ -36,3 +36,6 @@ The browser's deterministic movement mixer is a compact JavaScript implementatio
 - E to inspect a nearby rabbit or open the field station census.
 - Escape releases pointer lock.
 - 1x / 4x / 12x changes simulation speed.
+## Publication verification
+
+The Pages workflow runs for every push to `development` (and can also be started manually), rather than only when files under `site/**` change. This prevents a successful source update from leaving the published exhibit behind merely because the latest commit changed documentation or workflow configuration. After deployment, the workflow fetches the published page URL and checks for the SingularityBunnies field-station title, the Living Systems intro, and the Enter the Field control. This is a deployed-HTML smoke test: it proves the expected page was served, but it does not execute the JavaScript module, validate WebGL, confirm pointer-lock controls, or prove the simulation is behaving correctly in a real browser. Those remain explicit runtime acceptance checks.
