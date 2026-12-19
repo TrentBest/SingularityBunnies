@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using TheSingularityWorkshop.FSM_API;
 using TheSingularityWorkshop.FSM_API.IntegerBacked;
