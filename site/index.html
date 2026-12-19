@@ -87,7 +87,7 @@ function makeRabbit(id,x,z,energy=1,age=0){
  legTicks:45+Math.floor(rand()*100),phase:rand()*6.28,mesh:root,body,ears,legs};
 }
 // The browser exhibit is a standalone presentation scenario until the native host bridge exists.
-const scenario={capacity:96,seed:0xB01B1E,reproductionIntervalTicks:500,maximumAgeTicks:100000,initialEnergy:1,energyDrainPerTick:0.0005,minimumReproductionEnergy:0.5,movementDistancePerTick:0.025,restThreshold:0.2,resumeEnergy:0.6,restRecoveryPerTick:0.002};
+const scenario={capacity:256,seed:0xB01B1E,reproductionIntervalTicks:500,maximumAgeTicks:100000,initialEnergy:1,energyDrainPerTick:0.0005,minimumReproductionEnergy:0.5,movementDistancePerTick:0.025,restThreshold:0.2,resumeEnergy:0.6,restRecoveryPerTick:0.002};
 let rabbits=[],tick=0,births=0,ageDeaths=0,energyDeaths=0,nextId=1,selected=null,simSpeed=4;
 function mix(seedValue,tickValue,idValue){
  let value=(seedValue^Math.imul(tickValue+1,0x9e3779b1)^Math.imul(idValue+1,0x85ebca6b))>>>0;
@@ -116,6 +116,13 @@ requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=inne
 function angleDelta(from,to){return Math.atan2(Math.sin(to-from),Math.cos(to-from))}
 function step(){
  tick++;const start=rabbits.length,kept=[],newborns=[];
+ // Rebuild a compact spatial-neighbor grid once per tick. Cell width equals the
+ // separation radius, so only the surrounding 3x3 cells can contain relevant neighbors.
+ const neighborCellSize=1.5,neighborGrid=new Map();
+ for(const candidate of rabbits){
+  const gx=Math.floor(candidate.x/neighborCellSize),gz=Math.floor(candidate.z/neighborCellSize),key=gx+','+gz;
+  let bucket=neighborGrid.get(key);if(!bucket){bucket=[];neighborGrid.set(key,bucket)}bucket.push(candidate);
+ }
  for(let i=0;i<start;i++){
   const r=rabbits[i];
   if(r.age>=scenario.maximumAgeTicks){ageDeaths++;scene.remove(r.mesh);continue}
@@ -136,7 +143,11 @@ function step(){
    if(homeDistance>8){const homeHeading=Math.atan2(homeDz,homeDx);desired+=angleDelta(desired,homeHeading)*Math.min(.72,(homeDistance-8)*.045)}
    // Short-range personal space prevents rabbits occupying the same point or forming a queue.
    let repelX=0,repelZ=0;
-   for(let j=0;j<start;j++){if(i===j)continue;const other=rabbits[j],dx=r.x-other.x,dz=r.z-other.z,d2=dx*dx+dz*dz;if(d2>0.001&&d2<2.25){const strength=(1.5-Math.sqrt(d2))/Math.sqrt(d2);repelX+=dx*strength;repelZ+=dz*strength}}
+   const cellX=Math.floor(r.x/neighborCellSize),cellZ=Math.floor(r.z/neighborCellSize);
+   for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){
+    const nearby=neighborGrid.get((cellX+ox)+','+(cellZ+oz));if(!nearby)continue;
+    for(const other of nearby){if(other===r)continue;const dx=r.x-other.x,dz=r.z-other.z,d2=dx*dx+dz*dz;if(d2>0.001&&d2<2.25){const strength=(1.5-Math.sqrt(d2))/Math.sqrt(d2);repelX+=dx*strength;repelZ+=dz*strength}}
+   }
    if(repelX*repelX+repelZ*repelZ>.0001){const away=Math.atan2(repelZ,repelX);desired+=angleDelta(desired,away)*.38}
    // Reflect the desired heading away from habitat boundaries before movement.
    if(r.x>36)desired=Math.atan2(0-r.z,36-r.x);
