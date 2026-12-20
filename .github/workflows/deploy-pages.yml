@@ -97,6 +97,11 @@ jobs:
             -- SingularityBunnies/artifacts/bunnies-population.svg
           cp SingularityBunnies/artifacts/bunnies-population.svg SingularityBunnies/site/native-proof.svg
           cp SingularityBunnies/artifacts/bunnies-population.json SingularityBunnies/site/native-proof.json
+          mkdir -p SingularityBunnies/site/native-visualize
+          cp SingularityBunnies/artifacts/bunnies-population.browser-submission.json SingularityBunnies/site/native-visualize/submission.json
+          cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.mjs SingularityBunnies/site/native-visualize/
+          cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.mjs SingularityBunnies/site/native-visualize/
+          cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html SingularityBunnies/site/native-visualize/visualizer-frame.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Validate exhibit module bootstrap
@@ -140,6 +145,19 @@ jobs:
             sleep 1
           done
           node SingularityBunnies/tests/browser-smoke.cjs
+      - name: Verify native Renderer frame in browser WebGPU
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ github.workspace }}/node_modules/playwright/index.mjs
+          VISUALIZER_FRAME_SUBMISSION: SingularityBunnies/artifacts/bunnies-population.browser-submission.json
+          VISUALIZER_BROWSER_PROOF_DIR: SingularityBunnies/artifacts/native-visualize-browser-proof
+        run: node SingularityBunnies/tests/native-visualize-browser-smoke.mjs
+      - name: Retain native browser WebGPU evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: bunnies-native-visualize-browser-${{ github.run_id }}
+          path: SingularityBunnies/artifacts/native-visualize-browser-proof
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload field station
         uses: actions/upload-pages-artifact@v3
         with:
