@@ -1,29 +1,39 @@
 # Browser First-Person Input Lifecycle
 
-The field-station exhibit owns its browser input adapter. The adapter is responsible for acquiring and releasing browser input; the rabbit simulation does not poll devices and the FSM_UserIO semantic core is not a browser event library.
+The field-station exhibit owns browser input acquisition, source lifetime, semantic adaptation, and application policy. Browser DOM/device APIs stay in SingularityBunnies; the rabbit simulation consumes only the resulting player/camera state. FSM_UserIO remains a platform-neutral set of semantic value contracts, not a browser event library.
 
-## Current browser behavior
+## Acquisition and teardown
 
 - WASD and arrow keys drive camera-relative movement.
 - Mouse movement drives look only while the exhibit canvas owns pointer lock.
 - Keyboard key-up clears the corresponding held key.
-- Losing pointer lock clears every held movement key.
-- Window blur, document visibility loss, page hide, and pointer-lock errors clear every held movement key.
+- Losing pointer lock clears every held movement key and publishes a zero-axis movement interaction.
+- Window blur, document visibility loss, page hide, and pointer-lock errors clear every held movement key and publish the same zero-axis state.
 - The browser smoke test verifies pointer-lock loss and window blur clear a held W key even when a matching key-up is not delivered.
 
-The host exposes a small read-only `window.BunniesInputDiagnostics.snapshot()` view for browser acceptance tests. It reports held key codes, pointer-lock state, a monotonically increasing invalidation epoch, and the last teardown reason. It is diagnostic evidence, not an input API for other applications.
+## Semantic host boundary
 
-## Boundary and remaining work
+The browser adapter now separates source observation from application-owned meaning:
 
-This closes a concrete browser-host teardown gap; it does not yet establish the complete cross-platform input contract. In particular:
+| Browser source | Observation / expression | Semantic intent | Payload schema |
+|---|---|---|---|
+| WASD / arrows / Shift | `keyboard.axes` / `navigation.move` | `bunnies.navigation.move` | `bunnies.navigation.axes.v1` |
+| Pointer-lock mouse delta | `pointer.delta` / `navigation.look` | `bunnies.navigation.look` | `bunnies.navigation.look-delta.v1` |
 
-- Touch cancellation, gamepad disconnect, XR session end, and device-specific source teardown are not implemented by this browser adapter.
-- The browser exhibit currently applies host input directly to its camera. It is not yet routing movement/look through FSM_UserIO `SemanticIntent` / `SemanticInteraction` contracts.
-- The native FSM_UserIO first-person sample demonstrates the semantic envelope separately. The next integration step is a browser/host bridge that maps browser observations into those contracts without moving DOM/device polling into FSM_UserIO core.
-- Physical browser/VR acceptance remains necessary beyond deterministic headless Chromium tests.
+Each interaction carries the current FSM_UserIO-shaped value fields: `Intent`, `Context`, `Observation`, `Expression`, and `Payload`. The browser host assigns a correlation ID and timestamp, records the source label as descriptive metadata, and encodes the app-owned JSON payload as base64 bytes with an explicit media type and schema label. Movement and look are separate intents; a host-lifecycle release is a zero-axis movement observation, not a fabricated game action.
+
+The application-owned host handler validates the intent name, payload schema, finite numeric ranges, and required axis types before changing the authoritative browser navigation state. The animation loop consumes only that accepted state. Movement and look are therefore no longer applied directly from raw DOM events.
+
+**Interop limitation:** this is a JavaScript consumer-side projection of the current FSM_UserIO record shape. It does not instantiate the .NET `SemanticInteraction` record, call a .NET/WASM runtime, or define a general transport/serialization standard. The core repository explicitly leaves serialization and transport to consumers. ConstructorBots provides the sibling .NET/Blazor WebAssembly proof where browser JavaScript calls a real .NET host through JS interop; Bunnies is currently a standalone JavaScript exhibit. A future native/WASM host can replace this projection without changing the app-owned intent vocabulary.
+
+## Diagnostics and scope
+
+The host exposes `window.BunniesInputDiagnostics.snapshot()` for browser acceptance tests. It reports held key codes, pointer-lock state, invalidation epoch/reason, accepted player axes, the last semantic intent/source, and the resulting yaw/pitch. It is read-only acceptance evidence, not a public input API for other applications.
+
+This adapter does not yet implement touch navigation, gamepad disconnect, XR session end, or device-specific source teardown. Physical browser/VR acceptance remains necessary beyond deterministic headless Chromium tests.
 
 Keep camera movement/look separate from game actions. Pointer-lock loss and focus teardown must never synthesize an interaction or invoke a game-action dispatcher.
 
 ## Acceptance
 
-The Pages deployment workflow runs `tests/browser-smoke.cjs` in headless Chromium. It enters the field, acquires W, verifies that W is held, releases pointer lock, and verifies that no movement source remains active. It then reacquires W, dispatches window blur, and verifies that the source is cleared again. The deployed exhibit is not considered validated unless the full workflow, including the browser smoke test and published-site checks, succeeds.
+The Pages deployment workflow runs `tests/browser-smoke.cjs` in headless Chromium. It enters the field, acquires W, verifies the semantic movement intent and forward axis, injects a pointer delta and verifies an independent look intent, then loses pointer lock and verifies the movement axes are zero. It reacquires W, dispatches window blur, and verifies the semantic movement state is cleared again. The deployed exhibit is not considered validated unless the full workflow, including browser smoke and published-site checks, succeeds.
