@@ -102,6 +102,16 @@ jobs:
           cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.mjs SingularityBunnies/site/native-visualize/
           cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.mjs SingularityBunnies/site/native-visualize/
           cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html SingularityBunnies/site/native-visualize/visualizer-frame.html
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path("SingularityBunnies/site/native-visualize/visualizer-frame.html")
+          source = page.read_text(encoding="utf-8")
+          anchor = '<section class="panel" aria-label="Visualize WebGPU frame submission">'
+          note = '<p>Native Bunnies frame: <a href="./submission.json">download the generated submission</a>, then select that file below. This is the exact native snapshot → Renderer → Visualize frame used by the Pages proof.</p>\n'
+          if anchor not in source:
+              raise SystemExit("Visualize browser host panel anchor was not found")
+          page.write_text(source.replace(anchor, note + anchor, 1), encoding="utf-8")
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Validate exhibit module bootstrap
