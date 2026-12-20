@@ -28,11 +28,45 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout development
+      - name: Checkout SingularityBunnies development
         uses: actions/checkout@v4
         with:
           ref: development
+          path: SingularityBunnies
           submodules: recursive
+      - name: Checkout Workshop Renderer
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Renderer
+          ref: development
+          path: TheSingularityWorkshop.Renderer
+          submodules: recursive
+      - name: Checkout Workshop Visualize
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Visualize
+          ref: development
+          path: TheSingularityWorkshop.Visualize
+          submodules: recursive
+      - name: Checkout FSM_API
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/FSM_API
+          ref: development
+          path: FSM_API
+          submodules: recursive
+      - name: Checkout ProtocolAi
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.ProtocolAi
+          ref: development
+          path: TheSingularityWorkshop.ProtocolAi
+      - name: Checkout MicroBundleDomain
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
+          ref: development
+          path: TheSingularityWorkshop.MicroBundleDomain
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -42,13 +76,27 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Validate the SURPS Shop boundary
-        run: node tests/surps-shop-boundary.test.cjs
+        run: node SingularityBunnies/tests/surps-shop-boundary.test.cjs
       - name: Test native rabbit population and FSM_API lifecycle
-        run: dotnet test tests/SingularityBunnies.Core.Tests/SingularityBunnies.Core.Tests.csproj --configuration Release
+        run: dotnet test SingularityBunnies/tests/SingularityBunnies.Core.Tests/SingularityBunnies.Core.Tests.csproj --configuration Release
       - name: Test Renderer observation adapter
-        run: dotnet test tests/SingularityBunnies.RendererAdapter.Tests/SingularityBunnies.RendererAdapter.Tests.csproj --configuration Release
+        run: dotnet test SingularityBunnies/tests/SingularityBunnies.RendererAdapter.Tests/SingularityBunnies.RendererAdapter.Tests.csproj --configuration Release
       - name: Test Gestures consumer adapter
-        run: dotnet test tests/SingularityBunnies.GesturesAdapter.Tests/SingularityBunnies.GesturesAdapter.Tests.csproj --configuration Release
+        run: dotnet test SingularityBunnies/tests/SingularityBunnies.GesturesAdapter.Tests/SingularityBunnies.GesturesAdapter.Tests.csproj --configuration Release
+      - name: Build native Bunnies → Renderer → Visualize proof
+        run: |
+          set -euo pipefail
+          dotnet build \
+            SingularityBunnies/integrations/SingularityBunnies.VisualizeProof/SingularityBunnies.VisualizeProof.csproj \
+            --configuration Release \
+            -p:BuildInParallel=false
+          dotnet run \
+            --no-build \
+            --project SingularityBunnies/integrations/SingularityBunnies.VisualizeProof/SingularityBunnies.VisualizeProof.csproj \
+            --configuration Release \
+            -- SingularityBunnies/artifacts/bunnies-population.svg
+          cp SingularityBunnies/artifacts/bunnies-population.svg SingularityBunnies/site/native-proof.svg
+          cp SingularityBunnies/artifacts/bunnies-population.json SingularityBunnies/site/native-proof.json
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Validate exhibit module bootstrap
@@ -57,7 +105,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          source = Path("site/index.html").read_text(encoding="utf-8")
+          source = Path("SingularityBunnies/site/index.html").read_text(encoding="utf-8")
           match = re.search(r'<script type="module">(.*?)</script>', source, re.S)
           assert match, "Missing exhibit module"
           module = match.group(1)
@@ -84,18 +132,18 @@ jobs:
       - name: Verify live browser rendering before publication
         run: |
           set -euo pipefail
-          python3 -m http.server 4173 --directory site >/tmp/bunnies-http.log 2>&1 &
+          python3 -m http.server 4173 --directory SingularityBunnies/site >/tmp/bunnies-http.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then break; fi
             sleep 1
           done
-          node tests/browser-smoke.cjs
+          node SingularityBunnies/tests/browser-smoke.cjs
       - name: Upload field station
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: SingularityBunnies/site
       - name: Deploy field station
         id: deployment
         uses: actions/deploy-pages@v4
