@@ -186,3 +186,7 @@ jobs:
           grep -F '<title>SingularityBunnies — The Living Field Station</title>' deployed-index.html
           grep -F 'The Singularity Workshop / Living Systems' deployed-index.html
           grep -F 'ENTER THE FIELD' deployed-index.html
+          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/visualizer-frame.html" -o deployed-visualizer-frame.html
+          grep -F 'Render all commands' deployed-visualizer-frame.html
+          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/submission.json" -o deployed-native-submission.json
+          grep -F '"schema":"visualize.browser-submission.v1"' deployed-native-submission.json
