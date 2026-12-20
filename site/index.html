@@ -102,6 +102,9 @@ for(const z of [-5,3,11,19]){cylinder(scene,0,.9,z,.07,.07,1.8,woodMat,8);sphere
 for(const x of [-8,8])for(const z of [-18,-9,0,9,18]){cylinder(scene,x,1.2,z,.07,.07,2.4,darkMat,8);sphere(scene,x,2.45,z,.19,.19,.19,mat(0xe6d69a))}
 const rabbitBody=mat(0xcbbda4),rabbitCream=mat(0xe1d5bd),innerEar=mat(0xb77f78),eyeMat=new THREE.MeshStandardMaterial({color:0x1c241d,roughness:.35}),tailMat=mat(0xf0e8d9);
 function makeRabbit(id,x,z,energy=1,age=0){
+ // Seeded life-phase offsets prevent the founder cohort from behaving like one clocked flock.
+ const activityPhase=mix(scenario.seed,-9,id);
+ const movementScale=.78+mix(scenario.seed,-10,id)*.44;
  const root=new THREE.Group();root.position.set(x,.12,z);
  const body=sphere(root,0,.42,0,.48,.36,.72,rabbitBody);
  sphere(root,0,.72,-.48,.32,.31,.32,rabbitCream);
@@ -132,7 +135,7 @@ function makeRabbit(id,x,z,energy=1,age=0){
  scene.add(root);
  const heading=mix(scenario.seed,-5,id)*Math.PI*2;
  return{id,x,z,homeX:x,homeZ:z,energy,age,resting:false,heading,targetHeading:heading+(mix(scenario.seed,-6,id)-.5)*1.8,
- legTicks:45+Math.floor(mix(scenario.seed,-7,id)*100),phase:mix(scenario.seed,-8,id)*6.28,mesh:root,body,ears,legs};
+ legTicks:45+Math.floor(mix(scenario.seed,-7,id)*100),phase:mix(scenario.seed,-8,id)*6.28,activityPhase,movementScale,mesh:root,body,ears,legs};
 }
 // The browser exhibit is a standalone presentation scenario until the native host bridge exists.
 const scenario={capacity:4096,initialPopulation:36,seed:0xB01B1E,reproductionIntervalTicks:180,reproductionPopulationLimit:144,maximumAgeTicks:Number.MAX_SAFE_INTEGER,initialEnergy:1,energyDrainPerTick:0.0005,minimumReproductionEnergy:0.5,movementDistancePerTick:0.012,restThreshold:0.2,resumeEnergy:0.6,restRecoveryPerTick:0.002};
@@ -147,7 +150,8 @@ function mix(seedValue,tickValue,idValue){
 // Deterministic founder cohort: distributed across a compact meadow footprint.
 for(let i=0;i<scenario.initialPopulation;i++){
  const radial=Math.sqrt((i+0.5)/scenario.initialPopulation)*12,angle=i*2.399963229728653;
- rabbits.push(makeRabbit(nextId++,Math.cos(angle)*radial,Math.sin(angle)*radial,scenario.initialEnergy,0));
+ const id=nextId++;const phase=mix(scenario.seed,-11,id);const energy=.82+mix(scenario.seed,-12,id)*.18;
+ rabbits.push(makeRabbit(id,Math.cos(angle)*radial,Math.sin(angle)*radial,energy,Math.floor(phase*scenario.reproductionIntervalTicks)));
 }
 function stats(){let resting=0,energy=0,eligible=0,lowEnergy=0;for(const r of rabbits){if(r.resting)resting++;if(!r.resting&&r.energy<scenario.minimumReproductionEnergy)lowEnergy++;if(reproductionEnabled&&!r.resting&&r.energy>=scenario.minimumReproductionEnergy&&r.age>0&&r.age%scenario.reproductionIntervalTicks===0)eligible++;energy+=r.energy}return{count:rabbits.length,resting,eligible,lowEnergy,mean:rabbits.length?energy/rabbits.length:0}}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2200)}
@@ -216,8 +220,9 @@ function step(){
    else if(r.z< -31)desired=Math.atan2(-31-r.z,0-r.x);
    const turn=Math.max(-.055,Math.min(.055,angleDelta(r.heading,desired)));
    r.heading+=turn;
-   r.x+=Math.cos(r.heading)*scenario.movementDistancePerTick;
-   r.z+=Math.sin(r.heading)*scenario.movementDistancePerTick;
+   const stride=scenario.movementDistancePerTick*r.movementScale;
+   r.x+=Math.cos(r.heading)*stride;
+   r.z+=Math.sin(r.heading)*stride;
    r.x=Math.max(-38,Math.min(38,r.x));r.z=Math.max(-33,Math.min(33,r.z));
    r.mesh.position.set(r.x,.12,r.z);
    // The model's forward axis is -Z; derive yaw from the actual travel vector.
