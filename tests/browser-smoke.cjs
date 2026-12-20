@@ -76,7 +76,7 @@ const { PNG } = require('pngjs');
       throw new Error('Stopping the stress test did not expose the restore action');
 
     await page.locator('#populationAction').click();
-    await page.waitForFunction(() => document.querySelector('#pop')?.textContent === '36', null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('#pop')?.textContent === '36' && document.querySelector('#populationAction')?.textContent === 'RUN STRESS TEST', null, { timeout: 30000 });
     const restoredState = await page.evaluate(() => ({
       population: document.querySelector('#pop')?.textContent,
       action: document.querySelector('#populationAction')?.textContent
