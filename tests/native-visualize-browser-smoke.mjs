@@ -94,7 +94,7 @@ try {
   assert.match(evidence.status, /total indices: [1-9][0-9]*/);
   await writeFile(resolve(outputDirectory, "browser-proof.json"), JSON.stringify({
     schema: "visualize.browser-webgpu-smoke.v1",
-    fixture: "visualize.browser-frame-proof@1",
+    fixture: "SingularityBunnies.RabbitPopulation@240",
     screenshot: "visualizer-frame-webgpu.png",
     screenshotBytes: screenshot.size,
     ...evidence
