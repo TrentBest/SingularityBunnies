@@ -95,14 +95,18 @@ const { PNG } = require('pngjs');
     if (naturalPopulation.population < 36 || naturalPopulation.action !== 'RUN STRESS TEST')
       throw new Error('Naturally grown compact population or stress control is invalid: ' + JSON.stringify(naturalPopulation));
 
-    const tickBeforePause = await page.locator('#tick').textContent();
     await page.locator('#pauseSimulation').click();
     if ((await page.locator('#pauseSimulation').textContent()) !== 'RESUME')
       throw new Error('Pause control did not enter the paused state');
+    // Let any animation frame already in flight finish before establishing the
+    // paused baseline; the pause click can race one final simulation tick.
+    await page.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const tickAfterPauseSettled = await page.locator('#tick').textContent();
     await page.waitForTimeout(650);
     const tickWhilePaused = await page.locator('#tick').textContent();
-    if (tickWhilePaused !== tickBeforePause)
-      throw new Error('Simulation tick advanced while globally paused: ' + tickBeforePause + ' -> ' + tickWhilePaused);
+    if (tickWhilePaused !== tickAfterPauseSettled)
+      throw new Error('Simulation tick advanced while globally paused: ' + tickAfterPauseSettled + ' -> ' + tickWhilePaused);
     await page.locator('#pauseSimulation').click();
     if ((await page.locator('#pauseSimulation').textContent()) !== 'PAUSE')
       throw new Error('Resume control did not restore simulation updates');
