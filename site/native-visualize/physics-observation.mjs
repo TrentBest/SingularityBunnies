@@ -22,7 +22,7 @@ async function loadPhysicsObservation() {
     "physics-source-id": record.inputs.source.id,
     "physics-irradiance": `${record.inputs.incidentIrradianceWattsPerSquareMeter} W/m²`,
     "physics-absorptance": `${record.inputs.material.absorptance.minimum}–${record.inputs.material.absorptance.maximum}`,
-    "physics-absorbed-power": `${record.observation.minimumAbsorbedPowerWatts}–${record.observation.maximumAbsorbedPowerWatts} W`,
+    "physics-absorbed-power": `${Math.round(record.observation.minimumAbsorbedPowerWatts)}–${Math.round(record.observation.maximumAbsorbedPowerWatts)} W`,
     "physics-model": record.modelId
   };
   for (const [id, value] of Object.entries(values)) {
