@@ -5,6 +5,7 @@ using SingularityBunnies.RendererAdapter;
 using TheSingularityWorkshop.Renderer;
 using TheSingularityWorkshop.Renderer.VisualizeAdapter;
 using TheSingularityWorkshop.Visualize;
+using TheSingularityWorkshop.Visualize.GPU;
 
 // This is a CPU/SVG integration proof, not the interactive Pages host.
 // The authoritative native population snapshot flows through the actual Workshop
@@ -16,6 +17,7 @@ var outputDirectory = Path.GetDirectoryName(outputPath)
     ?? throw new InvalidOperationException("The output path must have a parent directory.");
 Directory.CreateDirectory(outputDirectory);
 var manifestPath = Path.ChangeExtension(outputPath, ".json");
+var browserSubmissionPath = Path.Combine(outputDirectory, Path.GetFileNameWithoutExtension(outputPath) + ".browser-submission.json");
 
 const int founders = 72;
 const int capacity = 128;
@@ -117,6 +119,16 @@ var rendererFrame = new RenderFrame(
     sourceRevisionId: sourceRevisionId);
 
 var adapter = new RendererFrameAdapter();
+var rendererVisualizerFrame = adapter.AdaptWithProvenance(rendererFrame);
+var browserSubmission = VisualizerFrameSubmissionExporter.Export(
+    rendererVisualizerFrame.Frame,
+    catalog,
+    new VisualizerFrameProvenance(
+        rendererVisualizerFrame.SourceId,
+        rendererVisualizerFrame.SourceRevision,
+        rendererVisualizerFrame.SourceRevisionId));
+await File.WriteAllTextAsync(browserSubmissionPath, browserSubmission);
+
 var backend = new SvgVisualizerBackend(
     svg => File.WriteAllText(outputPath, svg),
     width: 1440,
@@ -176,6 +188,7 @@ Console.WriteLine($"RENDERER_FRAME_COMMAND_COUNT={rendererFrame.Commands.Count}"
 Console.WriteLine($"VISUALIZE_BACKEND={nameof(SvgVisualizerBackend)}");
 Console.WriteLine($"VISUALIZE_SVG={outputPath}");
 Console.WriteLine($"VISUALIZE_MANIFEST={manifestPath}");
+Console.WriteLine($"VISUALIZE_BROWSER_SUBMISSION={browserSubmissionPath}");
 Console.WriteLine("NATIVE_SNAPSHOT_TO_RENDERER_TO_VISUALIZE=PASS");
 
 static VisualizerGeometry CreateRabbitSilhouette()
