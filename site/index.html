@@ -177,22 +177,62 @@ $('populationAction').addEventListener('click',()=>{if(stressState==='idle')star
 $('reproductionAction').addEventListener('click',()=>{reproductionEnabled=!reproductionEnabled;$('reproductionAction').textContent='REPRODUCTION: '+(reproductionEnabled?'ON':'OFF');$('reproductionAction').setAttribute('aria-pressed',String(reproductionEnabled));toast('Natural reproduction '+(reproductionEnabled?'enabled':'paused'))});
 $('pauseSimulation').addEventListener('click',()=>{simPaused=!simPaused;$('pauseSimulation').textContent=simPaused?'RESUME':'PAUSE';$('pauseSimulation').setAttribute('aria-pressed',String(simPaused));toast(simPaused?'Simulation paused':'Simulation resumed')});
 const keys=Object.create(null);let yaw=0,pitch=0,locked=false,inputEpoch=0,lastInputReset='initial';
-function clearMovementSources(reason){for(const code of Object.keys(keys))keys[code]=false;inputEpoch++;lastInputReset=reason}
-window.BunniesInputDiagnostics={snapshot:()=>({heldKeys:Object.keys(keys).filter(code=>keys[code]),pointerLocked:locked,inputEpoch,lastInputReset})};
-addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')interact()});
-addEventListener('keyup',e=>{keys[e.code]=false});
+const navigationInput={forward:0,strafe:0,sprint:false};
+let lastSemanticInteraction=null;
+function createSemanticInteraction(intentName,observationName,expressionName,source,payload,schema){
+ const timestamp=new Date().toISOString();
+ return Object.freeze({
+  Intent:Object.freeze({Name:intentName,ProtocolId:null}),
+  Context:Object.freeze({CorrelationId:crypto.randomUUID(),ParticipantId:'bunnies-visitor',SessionId:null}),
+  Observation:Object.freeze({Name:observationName,ObservedAt:timestamp,Source:source,Confidence:1}),
+  Expression:Object.freeze({Name:expressionName,ExpressedAt:timestamp,Source:source}),
+  Payload:Object.freeze({MediaType:'application/json',Schema:schema,Data:btoa(JSON.stringify(payload))})
+ });
+}
+// This browser host projects the current FSM_UserIO value shape into JavaScript.
+// It does not instantiate the .NET record or claim a cross-process serializer.
+function applySemanticInteraction(interaction){
+ if(!interaction?.Intent?.Name||!interaction?.Context?.CorrelationId||!interaction?.Payload?.Data)return false;
+ let payload;
+ try{payload=JSON.parse(atob(interaction.Payload.Data))}catch{return false}
+ if(interaction.Intent.Name==='bunnies.navigation.move'){
+  if(interaction.Payload.Schema!=='bunnies.navigation.axes.v1'||!Number.isFinite(payload.forward)||!Number.isFinite(payload.strafe)||Math.abs(payload.forward)>1||Math.abs(payload.strafe)>1||typeof payload.sprint!=='boolean')return false;
+  navigationInput.forward=payload.forward;navigationInput.strafe=payload.strafe;navigationInput.sprint=payload.sprint;
+ }else if(interaction.Intent.Name==='bunnies.navigation.look'){
+  if(interaction.Payload.Schema!=='bunnies.navigation.look-delta.v1'||!Number.isFinite(payload.yawDegrees)||!Number.isFinite(payload.pitchDegrees)||Math.abs(payload.yawDegrees)>360||Math.abs(payload.pitchDegrees)>180)return false;
+  yaw-=payload.yawDegrees*Math.PI/180;pitch-=payload.pitchDegrees*Math.PI/180;pitch=Math.max(-1.35,Math.min(1.35,pitch));camera.rotation.set(pitch,yaw,0,'YXZ');
+ }else return false;
+ lastSemanticInteraction=interaction;
+ return true;
+}
+function publishMovementIntent(source,reason){
+ const held=code=>!!keys[code];
+ const forward=Number(held('KeyW')||held('ArrowUp'))-Number(held('KeyS')||held('ArrowDown'));
+ const strafe=Number(held('KeyD')||held('ArrowRight'))-Number(held('KeyA')||held('ArrowLeft'));
+ const sprint=held('ShiftLeft')||held('ShiftRight');
+ const interaction=createSemanticInteraction('bunnies.navigation.move','keyboard.axes','navigation.move',source,{forward,strafe,sprint},'bunnies.navigation.axes.v1');
+ if(!applySemanticInteraction(interaction))throw new Error('Bunnies host rejected its own movement interaction');
+}
+function publishLookIntent(movementX,movementY,source){
+ const interaction=createSemanticInteraction('bunnies.navigation.look','pointer.delta','navigation.look',source,{yawDegrees:movementX*.0022*180/Math.PI,pitchDegrees:movementY*.0018*180/Math.PI},'bunnies.navigation.look-delta.v1');
+ if(!applySemanticInteraction(interaction))throw new Error('Bunnies host rejected its own look interaction');
+}
+function clearMovementSources(reason){for(const code of Object.keys(keys))keys[code]=false;publishMovementIntent('host-lifecycle',reason);inputEpoch++;lastInputReset=reason}
+window.BunniesInputDiagnostics={snapshot:()=>({heldKeys:Object.keys(keys).filter(code=>keys[code]),pointerLocked:locked,inputEpoch,lastInputReset,playerAxes:{...navigationInput},lastSemanticIntent:lastSemanticInteraction?.Intent?.Name??null,lastSemanticSource:lastSemanticInteraction?.Observation?.Source??null,yaw,pitch})};
+addEventListener('keydown',e=>{const before=!!keys[e.code];keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')interact();if(!before&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(e.code))publishMovementIntent('keyboard','key-down')});
+addEventListener('keyup',e=>{const before=!!keys[e.code];keys[e.code]=false;if(before&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(e.code))publishMovementIntent('keyboard','key-up')});
 addEventListener('blur',()=>clearMovementSources('window-blur'));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clearMovementSources('document-hidden')});
 addEventListener('pagehide',()=>clearMovementSources('page-hide'));
-renderer.domElement.addEventListener('click',()=>{if(!$('intro').classList.contains('hidden'))return;renderer.domElement.requestPointerLock?.()});
+renderer.domElement.addEventListener('click',()=>{if(!$('intro').classList.contains('hidden'))return;const request=renderer.domElement.requestPointerLock?.();if(request&&typeof request.catch==='function')void request.catch(()=>clearMovementSources('pointer-lock-error'))});
 document.addEventListener('pointerlockchange',()=>{const hasLock=document.pointerLockElement===renderer.domElement;if(locked&&!hasLock)clearMovementSources('pointer-lock-lost');locked=hasLock});
 document.addEventListener('pointerlockerror',()=>clearMovementSources('pointer-lock-error'));
-document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.35,Math.min(1.35,pitch));camera.rotation.set(pitch,yaw,0,'YXZ')});
+document.addEventListener('mousemove',e=>{if(!locked)return;if(e.movementX===0&&e.movementY===0)return;publishLookIntent(e.movementX,e.movementY,'pointer')});
 function nearStation(){return camera.position.distanceTo(new THREE.Vector3(-12,1.7,-8))<7}function nearestRabbit(){let best=null,d=5;for(const r of rabbits){const dist=Math.hypot(r.x-camera.position.x,r.z-camera.position.z);if(dist<d){d=dist;best=r}}return best}
 function interact(){const r=nearestRabbit();if(r){showRabbit(r);toast('Observation acquired · Rabbit #'+r.id);return}if(nearStation()){$('stationPanel').classList.toggle('open');return}if(nearShop()){askToEnterSurps();return}toast('Move closer to a rabbit, the census station, or the SURPS Shop.')}
 $('enter').onclick=()=>{$('intro').classList.add('hidden');renderer.domElement.requestPointerLock?.();toast('Field link established · simulation running')};
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{simSpeed=Number(b.dataset.speed);document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',x===b));toast('Simulation rate · '+simSpeed+'×')});
-let last=performance.now(),acc=0,hudTimer=0,simTime=0;function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;if(!simPaused)simTime+=dt*1000;if(!simPaused&&stressState==='running'){stressAccumulator+=dt;if(stressAccumulator>=.2){stressAccumulator=0;const added=addRabbitCohort(64);if(added===0&&!stressCeilingNotified){stressCeilingNotified=true;toast('Stress ceiling reached · press Stop stress test when ready')}}}if(!simPaused){advanceEagleRemoval(dt);acc+=dt*30*simSpeed;let n=0;while(acc>=1&&n<80){step();acc--;n++}}const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?9:5)*dt);camera.position.add(move);camera.position.x=Math.max(-39,Math.min(39,camera.position.x));camera.position.z=Math.max(-34,Math.min(34,camera.position.z))}camera.position.y=1.7+Math.sin(simTime*.002)*.018;for(const r of rabbits){const hopWave=Math.max(0,Math.sin(simTime*.004+r.phase));const gait=r.resting?0:Math.sin(simTime*.006+r.phase)*.72;r.mesh.position.y=.12+(r.resting?0:hopWave*hopWave*.028);r.mesh.rotation.z=r.resting?0:Math.sin(simTime*.003+r.phase)*.012;r.legs.forEach((leg,i)=>{leg.rotation.x=gait*(leg.userData.front?-.28:.48)});r.ears.forEach((ear,i)=>{ear.rotation.z=(i===0?-.12:.12)+(r.resting?.015:Math.sin(simTime*.003+r.phase+i)*.055)})}const target=nearestRabbit(),prompt=$('prompt');if(target){$('promptText').textContent='OBSERVE RABBIT #'+String(target.id).padStart(4,'0');prompt.classList.add('visible')}else if(nearStation()){$('promptText').textContent='OPEN FIELD CENSUS';prompt.classList.add('visible')}else if(nearShop()){$('promptText').textContent='APPROACH SURPS SHOP · PRESS E';prompt.classList.add('visible')}else prompt.classList.remove('visible');if(++hudTimer>12){updateHud();hudTimer=0}renderer.render(scene,camera)}
+let last=performance.now(),acc=0,hudTimer=0,simTime=0;function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;if(!simPaused)simTime+=dt*1000;if(!simPaused&&stressState==='running'){stressAccumulator+=dt;if(stressAccumulator>=.2){stressAccumulator=0;const added=addRabbitCohort(64);if(added===0&&!stressCeilingNotified){stressCeilingNotified=true;toast('Stress ceiling reached · press Stop stress test when ready')}}}if(!simPaused){advanceEagleRemoval(dt);acc+=dt*30*simSpeed;let n=0;while(acc>=1&&n<80){step();acc--;n++}}const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=new THREE.Vector3();if(navigationInput.forward!==0)move.addScaledVector(forward,navigationInput.forward);if(navigationInput.strafe!==0)move.addScaledVector(right,navigationInput.strafe);if(move.lengthSq()>0){move.normalize().multiplyScalar((navigationInput.sprint?9:5)*dt);camera.position.add(move);camera.position.x=Math.max(-39,Math.min(39,camera.position.x));camera.position.z=Math.max(-34,Math.min(34,camera.position.z))}camera.position.y=1.7+Math.sin(simTime*.002)*.018;for(const r of rabbits){const hopWave=Math.max(0,Math.sin(simTime*.004+r.phase));const gait=r.resting?0:Math.sin(simTime*.006+r.phase)*.72;r.mesh.position.y=.12+(r.resting?0:hopWave*hopWave*.028);r.mesh.rotation.z=r.resting?0:Math.sin(simTime*.003+r.phase)*.012;r.legs.forEach((leg,i)=>{leg.rotation.x=gait*(leg.userData.front?-.28:.48)});r.ears.forEach((ear,i)=>{ear.rotation.z=(i===0?-.12:.12)+(r.resting?.015:Math.sin(simTime*.003+r.phase+i)*.055)})}const target=nearestRabbit(),prompt=$('prompt');if(target){$('promptText').textContent='OBSERVE RABBIT #'+String(target.id).padStart(4,'0');prompt.classList.add('visible')}else if(nearStation()){$('promptText').textContent='OPEN FIELD CENSUS';prompt.classList.add('visible')}else if(nearShop()){$('promptText').textContent='APPROACH SURPS SHOP · PRESS E';prompt.classList.add('visible')}else prompt.classList.remove('visible');if(++hudTimer>12){updateHud();hudTimer=0}renderer.render(scene,camera)}
 requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});updateHud();
 function angleDelta(from,to){return Math.atan2(Math.sin(to-from),Math.cos(to-from))}
 function step(){
