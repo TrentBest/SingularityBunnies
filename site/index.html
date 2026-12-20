@@ -176,8 +176,18 @@ if(!eagleActors.some(e=>e.state==='approach'||e.state==='depart')){beginEagleWav
 $('populationAction').addEventListener('click',()=>{if(stressState==='idle')startStressTest();else if(stressState==='running')stopStressTest();else if(stressState==='restore-ready')restoreInitialPopulation()});
 $('reproductionAction').addEventListener('click',()=>{reproductionEnabled=!reproductionEnabled;$('reproductionAction').textContent='REPRODUCTION: '+(reproductionEnabled?'ON':'OFF');$('reproductionAction').setAttribute('aria-pressed',String(reproductionEnabled));toast('Natural reproduction '+(reproductionEnabled?'enabled':'paused'))});
 $('pauseSimulation').addEventListener('click',()=>{simPaused=!simPaused;$('pauseSimulation').textContent=simPaused?'RESUME':'PAUSE';$('pauseSimulation').setAttribute('aria-pressed',String(simPaused));toast(simPaused?'Simulation paused':'Simulation resumed')});
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
-let yaw=0,pitch=0,locked=false;renderer.domElement.addEventListener('click',()=>{if(!$('intro').classList.contains('hidden'))return;renderer.domElement.requestPointerLock?.()});document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement});document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.35,Math.min(1.35,pitch));camera.rotation.set(pitch,yaw,0,'YXZ')});
+const keys=Object.create(null);let yaw=0,pitch=0,locked=false,inputEpoch=0,lastInputReset='initial';
+function clearMovementSources(reason){for(const code of Object.keys(keys))keys[code]=false;inputEpoch++;lastInputReset=reason}
+window.BunniesInputDiagnostics={snapshot:()=>({heldKeys:Object.keys(keys).filter(code=>keys[code]),pointerLocked:locked,inputEpoch,lastInputReset})};
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')interact()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>clearMovementSources('window-blur'));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clearMovementSources('document-hidden')});
+addEventListener('pagehide',()=>clearMovementSources('page-hide'));
+renderer.domElement.addEventListener('click',()=>{if(!$('intro').classList.contains('hidden'))return;renderer.domElement.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>{const hasLock=document.pointerLockElement===renderer.domElement;if(locked&&!hasLock)clearMovementSources('pointer-lock-lost');locked=hasLock});
+document.addEventListener('pointerlockerror',()=>clearMovementSources('pointer-lock-error'));
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.35,Math.min(1.35,pitch));camera.rotation.set(pitch,yaw,0,'YXZ')});
 function nearStation(){return camera.position.distanceTo(new THREE.Vector3(-12,1.7,-8))<7}function nearestRabbit(){let best=null,d=5;for(const r of rabbits){const dist=Math.hypot(r.x-camera.position.x,r.z-camera.position.z);if(dist<d){d=dist;best=r}}return best}
 function interact(){const r=nearestRabbit();if(r){showRabbit(r);toast('Observation acquired · Rabbit #'+r.id);return}if(nearStation()){$('stationPanel').classList.toggle('open');return}if(nearShop()){askToEnterSurps();return}toast('Move closer to a rabbit, the census station, or the SURPS Shop.')}
 $('enter').onclick=()=>{$('intro').classList.add('hidden');renderer.domElement.requestPointerLock?.();toast('Field link established · simulation running')};
