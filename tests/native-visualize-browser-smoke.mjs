@@ -56,6 +56,15 @@ try {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("http://127.0.0.1:8765/SingularityBunnies/site/native-visualize/visualizer-frame.html", { waitUntil: "networkidle" });
+  await page.waitForFunction(() =>
+    document.querySelector("#physics-observation")?.dataset.state === "loaded",
+    null,
+    { timeout: 10000 }
+  );
+  const physicsPanel = await page.locator("#physics-observation").innerText();
+  assert.match(physicsPanel, /850 W\/m²/);
+  assert.match(physicsPanel, /306–357 W/);
+  assert.match(physicsPanel, /Illustrative fixture only/);
   await page.locator("#submission").setInputFiles(fixture);
   const renderButton = page.getByRole("button", { name: "Render all commands" });
   await page.waitForFunction(() => {
