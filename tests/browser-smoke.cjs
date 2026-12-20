@@ -88,11 +88,10 @@ const { PNG } = require('pngjs');
       throw new Error('Window blur did not clear semantic movement sources: ' + JSON.stringify(afterBlur));
     await page.keyboard.up('KeyW');
 
-    // Release pointer lock before exercising ordinary DOM controls so the
-    // browser does not retarget clicks.
-    // Explicitly release pointer lock as well: headless Chromium can deliver Escape
-    // before the asynchronous pointer-lock transition has settled.
-    await page.evaluate(() => document.exitPointerLock?.());
+    // The test replaced pointerLockElement with a synthetic host-observed state.
+    // Release that same state through the test hook; the browser's native
+    // exitPointerLock() cannot clear the injected getter.
+    await page.evaluate(() => window.setBunniesPointerLockForTest(false));
     await page.waitForFunction(() => document.pointerLockElement === null, null, { timeout: 5000 });
     await page.locator('#journeyToggle').click();
     if (!(await page.locator('#journeyPanel').isVisible()))
