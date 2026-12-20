@@ -108,8 +108,10 @@ foreach (var observation in observations)
 
 // The CPU reference scene uses the same world-plane coordinates as the simulation.
 // It is deliberately a top-down diagnostic composition, not a claim of 3D habitat rendering.
-var projection = Matrix4x4.CreateScale(1f / 17f, 1f / 17f, 1f);
-var view = new RenderView(Vector3.Zero, Matrix4x4.Identity, projection);
+var observerPosition = new Vector3(0f, 0f, 50f);
+var viewMatrix = Matrix4x4.CreateLookAt(observerPosition, Vector3.Zero, Vector3.UnitY);
+var projection = Matrix4x4.CreatePerspectiveFieldOfView(0.8f, 16f / 9f, 0.1f, 100f);
+var view = new RenderView(observerPosition, viewMatrix, projection);
 var sourceRevisionId = $"seed-{seed:X}-tick-{statistics.Tick}";
 var rendererFrame = new RenderFrame(
     view,
