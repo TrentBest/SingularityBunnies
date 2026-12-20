@@ -4,7 +4,7 @@ The field-station exhibit owns browser input acquisition, source lifetime, seman
 
 ## Acquisition and teardown
 
-- WASD and arrow keys drive camera-relative movement.
+- WASD and arrow keys drive camera-relative movement while the exhibit canvas owns pointer lock; movement key presses outside pointer lock do not acquire a movement source.
 - Mouse movement drives look only while the exhibit canvas owns pointer lock.
 - Keyboard key-up clears the corresponding held key.
 - Losing pointer lock clears every held movement key and publishes a zero-axis movement interaction.
@@ -36,4 +36,4 @@ Keep camera movement/look separate from game actions. Pointer-lock loss and focu
 
 ## Acceptance
 
-The Pages deployment workflow runs `tests/browser-smoke.cjs` in headless Chromium. It enters the field, acquires W, verifies the semantic movement intent and forward axis, injects a pointer delta and verifies an independent look intent, then loses pointer lock and verifies the movement axes are zero. It reacquires W, dispatches window blur, and verifies the semantic movement state is cleared again. The deployed exhibit is not considered validated unless the full workflow, including browser smoke and published-site checks, succeeds.
+The Pages deployment workflow runs `tests/browser-smoke.cjs` in headless Chromium. Because headless Chromium does not reliably grant real pointer lock, the test substitutes a deterministic host-observed pointer-lock state and dispatches the same browser `pointerlockchange` event the production adapter handles. It enters the field, acquires W, verifies the semantic movement intent and forward axis, injects a pointer delta and verifies an independent look intent, then simulates pointer-lock loss and verifies the movement axes are zero. It reacquires the test lock, dispatches window blur, and verifies the semantic movement state is cleared again. This proves the adapter's event handling and semantic host boundary, not a real browser permission grant; physical browser/VR pointer-lock acceptance remains outstanding. The deployed exhibit is not considered validated unless the full workflow, including browser smoke and published-site checks, succeeds.
