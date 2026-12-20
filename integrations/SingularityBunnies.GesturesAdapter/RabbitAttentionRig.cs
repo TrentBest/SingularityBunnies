@@ -111,7 +111,7 @@ public sealed class RabbitAttentionRig
         _leftEar.ResponseStrength,
         _rightEar.ResponseStrength);
 
-    private static FSM CreateEarDefinition(int fsmId) =>
+    private static TheSingularityWorkshop.FSM_API.IntegerBacked.FSM CreateEarDefinition(int fsmId) =>
         new FSMBuilderInt(fsmId, processRate: -1, processingGroupID: ArticulationGroup)
             .State((int)RabbitEarState.Relaxed, onUpdate: UpdateEar)
             .State((int)RabbitEarState.Orienting, onUpdate: UpdateEar)
@@ -149,7 +149,9 @@ public sealed class RabbitAttentionRig
     {
         double full = Math.PI * 2d;
         value %= full;
-        return value < 0d ? value + full : value;
+        if (value > Math.PI) value -= full;
+        if (value < -Math.PI) value += full;
+        return value;
     }
 
     private sealed class PerceptionContext : IStateContext
