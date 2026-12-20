@@ -55,6 +55,17 @@ The optional `integrations/SingularityBunnies.GesturesAdapter` project reference
 
 This is not yet a live FSM_API-driven articulation hierarchy, a concrete asset/rig mapping, a browser/Pages integration, or a Physics-backed digging system. The native population now registers one integer-backed FSM_API behavior handle per live rabbit. `Wandering`/`Resting` state is read from `FSMHandleInt.CurrentStateID`; each handle belongs to a stable-ID cohort, and the host advances one FSM_API processing group per tick using the scenario's configured process rate. Age, energy, position, and other numeric measurements remain in compact arrays and caller-owned context. The integer-backed integration tests additionally verify runtime registration, transitions, four-group cohort distribution, and positive process-rate cadence. The Gestures adapter remains an explicit caller-selected procedure evaluator: it does not select behavior, own state transitions, or advance rabbit state machines. A repeated dig procedure is only a motion request. Tunnel geometry and soil displacement require persistent habitat state and Physics integration. The browser exhibit remains a separate JavaScript simulation and does not yet consume this native adapter.
 
+### Native attention and independent-ear FSM_API fixture
+
+The optional Gestures adapter now contains `RabbitAttentionRig`, a deliberately bounded one-rabbit proof:
+
+- A perception/attention FSM_API handle owns `Unaware`, `Listening`, and `ThreatResponse` state.
+- Left and right ear FSM_API handles use separate caller-owned contexts and a separate processing group, advanced after perception so both consume the current attention/stimulus inputs deterministically.
+- Observer stimulus inputs include presence, normalized bearing, confidence, and an explicit threat flag. Positive bearing is right; a stimulus on one side drives the corresponding ear without forcing the opposite ear to mirror it.
+- Tests cover asymmetric ear response, threat escalation, invalid inputs, and identical-sequence replay.
+
+This fixture is not yet attached to every live `RabbitPopulation` handle, does not provide a concrete model rig, and does not claim physically achieved ear motion. It establishes the first multi-handle FSM_API behavior seam for the next population integration step. Gestures remains the procedure evaluator; the fixture's FSM_API handles own attention and ear state selection.
+
 ## Current invariants and determinism boundary
 
 - Population count never exceeds configured capacity.
