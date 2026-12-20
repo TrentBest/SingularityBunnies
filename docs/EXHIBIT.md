@@ -39,6 +39,10 @@ The temporary browser exhibit's procedural rabbit now gives each ear an independ
 
 The exhibit uses 36 founders, capacity 4,096 (displayed to visitors as 4.1k), seed `0xB01B1E`, reproduction interval 500 age ticks, maximum age `Number.MAX_SAFE_INTEGER` (age-based removal is effectively disabled for the exhibit), initial energy 1, energy drain 0.0005/tick, minimum reproduction energy 0.5, rest threshold 0.2, resume threshold 0.6, and recovery 0.002/tick. The former 100,000-tick lifespan combined with a fixed population ceiling could cause eventual extinction: once capacity filled, births were rejected while age deaths continued. The demonstration ceiling is now 4,096; this is a larger configured budget, not a measured browser rendering target. The exhibit no longer imposes that artificial age cutoff; energy mortality remains active. The interval is an exhibit-specific configured scenario; the native core's default reproduction interval remains disabled unless configured.
 
+## Reproduction readiness telemetry
+
+The field census exposes five live natural-reproduction readiness categories: eligible this tick, below the 50% energy threshold, resting/ineligible, waiting for the next 180-tick age interval, and blocked by the 144-resident natural population cap. The categories explain why a rabbit is not currently ready without conflating natural growth with the separate 4,096-rabbit stress ramp. They are diagnostic snapshots: multiple rabbits can become eligible together even when fewer population slots remain, so the counters are not a promise that every simultaneous event will be accepted. The Chromium browser smoke test verifies that all counters and the explanatory text are present.
+
 ## Population stress controls and eagle restoration
 
 The field station begins with **36 resident rabbits**. Each rabbit's procedural body is scaled to 48% of the previous exhibit size so its silhouette reads as a small animal beside the first-person visitor and occupies less of the meadow. Founder positions are distributed across a wider compact footprint.
