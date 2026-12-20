@@ -122,8 +122,9 @@ var rendererFrame = new RenderFrame(
 
 var adapter = new RendererFrameAdapter();
 var rendererVisualizerFrame = adapter.AdaptWithProvenance(rendererFrame);
+var instancedBrowserFrame = InstancedRabbitFrame.Create(rendererVisualizerFrame, catalog);
 var browserSubmission = VisualizerFrameSubmissionExporter.Export(
-    rendererVisualizerFrame.Frame,
+    instancedBrowserFrame,
     catalog,
     new VisualizerFrameProvenance(
         rendererVisualizerFrame.SourceId,
