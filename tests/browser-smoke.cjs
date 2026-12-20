@@ -34,7 +34,24 @@ const { PNG } = require('pngjs');
     if (!passportInitial.available || passportInitial.schema !== 1 || !passportInitial.enabled || !passportInitial.recorded)
       throw new Error('Local Workshop passport did not record the Bunnies visit: ' + JSON.stringify(passportInitial));
     await page.locator('#enter').click();
-    await page.waitForFunction(() => document.pointerLockElement === document.querySelector('#world canvas'), null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#intro')?.classList.contains('hidden'), null, { timeout: 5000 });
+    // Pointer lock can be deferred by headless Chromium while the intro overlay
+    // is transitioning. The exhibit also supports the ordinary follow-up canvas
+    // click, so exercise that host path before declaring acquisition unavailable.
+    if (await page.evaluate(() => document.pointerLockElement !== document.querySelector('#world canvas'))) {
+      await page.locator('#world canvas').click({ position: { x: 640, y: 400 } });
+    }
+    try {
+      await page.waitForFunction(() => document.pointerLockElement === document.querySelector('#world canvas'), null, { timeout: 5000 });
+    } catch {
+      const acquisition = await page.evaluate(() => ({
+        introHidden: document.querySelector('#intro')?.classList.contains('hidden'),
+        pointerLockSupported: typeof document.querySelector('#world canvas')?.requestPointerLock === 'function',
+        pointerLocked: document.pointerLockElement === document.querySelector('#world canvas'),
+        diagnostics: window.BunniesInputDiagnostics?.snapshot()
+      }));
+      throw new Error('First-person pointer lock was not acquired after the entry and canvas-click paths: ' + JSON.stringify(acquisition));
+    }
     await page.keyboard.down('KeyW');
     const heldBeforePointerUnlock = await page.evaluate(() => window.BunniesInputDiagnostics?.snapshot());
     if (!heldBeforePointerUnlock?.heldKeys.includes('KeyW'))
