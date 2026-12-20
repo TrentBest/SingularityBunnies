@@ -1,8 +1,10 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
+const path = require('node:path');
 
-const html = fs.readFileSync('site/index.html', 'utf8');
+const repositoryRoot = path.resolve(__dirname, '..');
+const html = fs.readFileSync(path.join(repositoryRoot, 'site', 'index.html'), 'utf8');
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/);
 assert.ok(moduleScript, 'the habitat exhibit must have its module script');
 
