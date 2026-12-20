@@ -136,3 +136,19 @@ The reusable quadruped hop/gait contract is being developed in [Gestures #51](ht
 ## Benchmark scope distinction
 
 The existing .NET 10 Bunnies benchmark harness measures native population update and FSM_API processing-group costs, including tick percentiles, throughput, allocation, working set, behavior update counts, and handle counts. It does **not** measure browser rendering or establish a Three.js-versus-Workshop renderer winner. The native Bunnies → Renderer → Visualize proof workflow validates the Workshop pipeline on its own contracts; the visitor-facing browser exhibit still uses Three.js 0.160.0 as an explicitly isolated external baseline. A reusable cross-renderer benchmark harness is tracked in [Visualize #66](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/66), with the apples-to-apples Bunnies comparison in [Bunnies #8](https://github.com/TrentBest/SingularityBunnies/issues/8). No performance victory is claimed until both paths execute equivalent workloads at comparable visual fidelity.
+
+## Browser simulation observation boundary (development)
+
+The browser exhibit now exposes a read-only, versioned observation API at `window.BunniesSimulation`:
+
+- `schemaVersion` identifies the snapshot contract (currently 1).
+- `getWorkloadDescriptor()` returns the deterministic scenario seed, initial population, capacity, reproduction cadence/limit, movement step, tick rate, and selected simulation speed.
+- `getSnapshot()` returns copied scalar rabbit observations (stable ID, position, heading, age, energy, resting state, activity phase, movement scale, and gesture phase) plus tick/population/birth/pause state.
+
+The snapshot deliberately contains no `THREE.Object3D`, mesh, material, renderer, or mutable simulation references. This is the first explicit seam for renderer adapters and an external benchmark harness to consume the same authoritative browser state.
+
+**Important limitation:** the browser simulation update still resides in the same module as the Three.js scene and still writes presentation transforms during simulation updates. This is an observation boundary, not yet a fully extracted engine-neutral simulation package, and it does not yet make the Workshop renderer a browser route. The next extraction should move population state/update into a standalone module and leave both renderers as consumers of immutable snapshots.
+
+Founder rabbits now receive deterministic, individually staggered age/energy phases and movement multipliers. This avoids the whole founder cohort reaching reproduction and low-energy/rest transitions on one shared clock. It is seeded variation, not emergent personality or a claim of biologically calibrated ecology. Browser smoke tests verify that the initial 36 have diverse age/energy phases and that snapshots do not leak renderer objects.
+
+The current procedural bob is still a temporary presentation approximation. The reusable quadruped gesture implementation belongs to [Gestures #51](https://github.com/TrentBest/TheSingularityWorkshop.Gestures/issues/51), and the cross-renderer workload/measurement system belongs to [Visualize #66](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/66). The original external-baseline comparison remains tracked in [Bunnies #8](https://github.com/TrentBest/SingularityBunnies/issues/8).
