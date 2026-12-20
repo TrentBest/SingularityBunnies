@@ -61,6 +61,27 @@ const { PNG } = require('pngjs');
     if (initialPopulation.population !== '36' || initialPopulation.action !== 'RUN STRESS TEST')
       throw new Error('Compact resident population did not initialize: ' + JSON.stringify(initialPopulation));
 
+    const tickBeforePause = await page.locator('#tick').textContent();
+    await page.locator('#pauseSimulation').click();
+    if ((await page.locator('#pauseSimulation').textContent()) !== 'RESUME')
+      throw new Error('Pause control did not enter the paused state');
+    await page.waitForTimeout(650);
+    const tickWhilePaused = await page.locator('#tick').textContent();
+    if (tickWhilePaused !== tickBeforePause)
+      throw new Error('Simulation tick advanced while globally paused: ' + tickBeforePause + ' -> ' + tickWhilePaused);
+    await page.locator('#pauseSimulation').click();
+    if ((await page.locator('#pauseSimulation').textContent()) !== 'PAUSE')
+      throw new Error('Resume control did not restore simulation updates');
+
+    await page.waitForFunction(() => Number(document.querySelector('#births')?.textContent?.replaceAll(',', '') || 0) > 0, null, { timeout: 12000 });
+    const naturalGrowth = await page.evaluate(() => ({
+      population: Number(document.querySelector('#pop')?.textContent?.replaceAll(',', '')),
+      births: Number(document.querySelector('#births')?.textContent?.replaceAll(',', '')),
+      reproduction: document.querySelector('#reproductionAction')?.textContent
+    }));
+    if (naturalGrowth.births <= 0 || naturalGrowth.population <= 36 || naturalGrowth.reproduction !== 'REPRODUCTION: ON')
+      throw new Error('Natural reproduction did not occur outside the stress test: ' + JSON.stringify(naturalGrowth));
+
     await page.evaluate(() => document.querySelector('#stationPanel')?.classList.add('open'));
     await page.locator('#populationAction').click();
     await page.waitForFunction(() => Number(document.querySelector('#pop')?.textContent) > 36, null, { timeout: 10000 });
