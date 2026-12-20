@@ -56,13 +56,23 @@ const { PNG } = require('pngjs');
     const heldBeforePointerUnlock = await page.evaluate(() => window.BunniesInputDiagnostics?.snapshot());
     if (!heldBeforePointerUnlock?.heldKeys.includes('KeyW'))
       throw new Error('First-person keyboard source was not acquired: ' + JSON.stringify(heldBeforePointerUnlock));
+    if (heldBeforePointerUnlock.lastSemanticIntent !== 'bunnies.navigation.move' ||
+        heldBeforePointerUnlock.playerAxes?.forward !== 1)
+      throw new Error('Keyboard input did not become an accepted semantic movement interaction: ' + JSON.stringify(heldBeforePointerUnlock));
+    await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', { movementX: 12, movementY: -6 })));
+    const semanticLook = await page.evaluate(() => window.BunniesInputDiagnostics?.snapshot());
+    if (semanticLook?.lastSemanticIntent !== 'bunnies.navigation.look' ||
+        semanticLook.lastSemanticSource !== 'pointer' || semanticLook.yaw === 0 || semanticLook.pitch === 0)
+      throw new Error('Pointer look did not become an independent semantic look interaction: ' + JSON.stringify(semanticLook));
     // Pointer-lock loss must invalidate every held movement source, even when
     // the browser does not deliver a matching key-up event.
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.pointerLockElement === null, null, { timeout: 5000 });
     const afterPointerUnlock = await page.evaluate(() => window.BunniesInputDiagnostics?.snapshot());
-    if (afterPointerUnlock?.heldKeys.length !== 0 || afterPointerUnlock.lastInputReset !== 'pointer-lock-lost')
-      throw new Error('Pointer-lock loss did not clear held movement sources: ' + JSON.stringify(afterPointerUnlock));
+    if (afterPointerUnlock?.heldKeys.length !== 0 || afterPointerUnlock.lastInputReset !== 'pointer-lock-lost' ||
+        afterPointerUnlock.playerAxes?.forward !== 0 || afterPointerUnlock.playerAxes?.strafe !== 0 ||
+        afterPointerUnlock.lastSemanticIntent !== 'bunnies.navigation.move')
+      throw new Error('Pointer-lock loss did not clear held movement through the semantic host boundary: ' + JSON.stringify(afterPointerUnlock));
     await page.keyboard.up('KeyW');
 
     await page.keyboard.down('KeyW');
@@ -71,8 +81,9 @@ const { PNG } = require('pngjs');
       throw new Error('Keyboard source was not reacquired after pointer unlock: ' + JSON.stringify(heldBeforeBlur));
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     const afterBlur = await page.evaluate(() => window.BunniesInputDiagnostics?.snapshot());
-    if (afterBlur?.heldKeys.length !== 0 || afterBlur.lastInputReset !== 'window-blur')
-      throw new Error('Window blur did not clear held movement sources: ' + JSON.stringify(afterBlur));
+    if (afterBlur?.heldKeys.length !== 0 || afterBlur.lastInputReset !== 'window-blur' ||
+        afterBlur.playerAxes?.forward !== 0 || afterBlur.playerAxes?.strafe !== 0)
+      throw new Error('Window blur did not clear semantic movement sources: ' + JSON.stringify(afterBlur));
     await page.keyboard.up('KeyW');
 
     // Release pointer lock before exercising ordinary DOM controls so the
