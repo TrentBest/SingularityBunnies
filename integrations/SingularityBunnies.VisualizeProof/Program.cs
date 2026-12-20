@@ -130,6 +130,11 @@ var browserSubmission = VisualizerFrameSubmissionExporter.Export(
         rendererVisualizerFrame.SourceId,
         rendererVisualizerFrame.SourceRevision,
         rendererVisualizerFrame.SourceRevisionId));
+if (!browserSubmission.Contains("\"instanceResourceId\":4", StringComparison.Ordinal) ||
+    !browserSubmission.Contains("\"instanceCount\":1", StringComparison.Ordinal) ||
+    !browserSubmission.Contains("\"entityId\":", StringComparison.Ordinal))
+    throw new InvalidOperationException("The browser envelope must preserve instanced submission and per-rabbit identity.");
+
 await File.WriteAllTextAsync(browserSubmissionPath, browserSubmission);
 
 var backend = new SvgVisualizerBackend(
