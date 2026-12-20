@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Text.Json;
 using SingularityBunnies.Core;
 using SingularityBunnies.RendererAdapter;
+using SingularityBunnies.VisualizeProof;
 using TheSingularityWorkshop.Renderer;
 using TheSingularityWorkshop.Renderer.VisualizeAdapter;
 using TheSingularityWorkshop.Visualize;
