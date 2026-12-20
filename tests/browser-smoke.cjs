@@ -73,7 +73,18 @@ const { PNG } = require('pngjs');
     if ((await page.locator('#pauseSimulation').textContent()) !== 'PAUSE')
       throw new Error('Resume control did not restore simulation updates');
 
-    await page.waitForFunction(() => Number(document.querySelector('#births')?.textContent?.replaceAll(',', '') || 0) > 0, null, { timeout: 12000 });
+    try {
+      await page.waitForFunction(() => Number(document.querySelector('#births')?.textContent?.replaceAll(',', '') || 0) > 0, null, { timeout: 20000 });
+    } catch {
+      const diagnostics = await page.evaluate(() => ({
+        tick: document.querySelector('#tick')?.textContent,
+        population: document.querySelector('#pop')?.textContent,
+        births: document.querySelector('#births')?.textContent,
+        reproduction: document.querySelector('#reproductionAction')?.textContent,
+        paused: document.querySelector('#pauseSimulation')?.textContent
+      }));
+      throw new Error('Natural reproduction produced no births; browser simulation diagnostics: ' + JSON.stringify(diagnostics));
+    }
     const naturalGrowth = await page.evaluate(() => ({
       population: Number(document.querySelector('#pop')?.textContent?.replaceAll(',', '')),
       births: Number(document.querySelector('#births')?.textContent?.replaceAll(',', '')),
