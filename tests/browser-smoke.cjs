@@ -17,6 +17,12 @@ const { PNG } = require('pngjs');
   try {
     await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 45000 });
     await page.waitForSelector('#world canvas', { timeout: 15000 });
+    const bootPopulation = await page.evaluate(() => ({
+      population: document.querySelector('#pop')?.textContent,
+      action: document.querySelector('#populationAction')?.textContent
+    }));
+    if (bootPopulation.population !== '36' || bootPopulation.action !== 'RUN STRESS TEST')
+      throw new Error('Compact resident population did not initialize: ' + JSON.stringify(bootPopulation));
     await page.waitForTimeout(1800);
 
     const passportInitial = await page.evaluate(() => ({
@@ -82,12 +88,12 @@ const { PNG } = require('pngjs');
         engineNeutral.leaksRendererObjects)
       throw new Error('Engine-neutral simulation snapshot or founder phase variation is invalid: ' + JSON.stringify(engineNeutral));
 
-    const initialPopulation = await page.evaluate(() => ({
-      population: document.querySelector('#pop')?.textContent,
+    const naturalPopulation = await page.evaluate(() => ({
+      population: Number(document.querySelector('#pop')?.textContent || 0),
       action: document.querySelector('#populationAction')?.textContent
     }));
-    if (initialPopulation.population !== '36' || initialPopulation.action !== 'RUN STRESS TEST')
-      throw new Error('Compact resident population did not initialize: ' + JSON.stringify(initialPopulation));
+    if (naturalPopulation.population < 36 || naturalPopulation.action !== 'RUN STRESS TEST')
+      throw new Error('Naturally grown compact population or stress control is invalid: ' + JSON.stringify(naturalPopulation));
 
     const tickBeforePause = await page.locator('#tick').textContent();
     await page.locator('#pauseSimulation').click();
