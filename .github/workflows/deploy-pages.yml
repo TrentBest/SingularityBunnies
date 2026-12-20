@@ -83,12 +83,9 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Generate and validate Physics-owned radiation observation
-        id: physics
-        env:
-          PHYSICS_SOURCE_REVISION: ${{ steps.physics.outputs.revision }}
         run: |
           set -euo pipefail
-          echo "revision=$(git -C TheSingularityWorkshop.Physics rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          export PHYSICS_SOURCE_REVISION="$(git -C TheSingularityWorkshop.Physics rev-parse HEAD)"
           dotnet run \
             --project TheSingularityWorkshop.Physics/tools/GraySurfaceAbsorptionRunRecordGenerator/GraySurfaceAbsorptionRunRecordGenerator.csproj \
             --configuration Release \
