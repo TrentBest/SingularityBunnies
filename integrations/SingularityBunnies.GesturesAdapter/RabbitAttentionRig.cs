@@ -120,6 +120,7 @@ public sealed class RabbitAttentionRig
             .State((int)RabbitEarState.Settling, onUpdate: UpdateEar)
             .WithInitialState((int)RabbitEarState.Relaxed)
             .Transition((int)RabbitEarState.Relaxed, (int)RabbitEarState.Orienting, state => ShouldOrient((EarContext)state))
+            .Transition((int)RabbitEarState.Orienting, (int)RabbitEarState.Alert, state => ((EarContext)state).Parent.Threat && ShouldOrient((EarContext)state))
             .Transition((int)RabbitEarState.Orienting, (int)RabbitEarState.Listening, state => ShouldListen((EarContext)state))
             .Transition((int)RabbitEarState.Orienting, (int)RabbitEarState.Settling, state => !((EarContext)state).Parent.StimulusPresent)
             .Transition((int)RabbitEarState.Listening, (int)RabbitEarState.Alert, state => ((EarContext)state).Parent.Threat)
@@ -142,7 +143,9 @@ public sealed class RabbitAttentionRig
         ear.DesiredBearingRadians = ear.Parent.StimulusPresent
             ? ear.Parent.BearingRadians
             : 0d;
-        ear.ResponseStrength = ear.Parent.Threat ? 1d : ear.Parent.Confidence;
+        ear.ResponseStrength = ShouldOrient(ear)
+            ? (ear.Parent.Threat ? 1d : ear.Parent.Confidence)
+            : 0d;
     }
 
     private static double NormalizeAngle(double value)
