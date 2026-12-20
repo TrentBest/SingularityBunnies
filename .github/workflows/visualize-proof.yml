@@ -68,12 +68,13 @@ jobs:
             --project SingularityBunnies/integrations/SingularityBunnies.VisualizeProof/SingularityBunnies.VisualizeProof.csproj \
             --configuration Release \
             -- SingularityBunnies/artifacts/bunnies-population.svg
-      - name: Upload CPU/SVG proof artifacts
+      - name: Upload CPU/SVG and browser submission artifacts
         uses: actions/upload-artifact@v4
         with:
           name: bunnies-renderer-visualize-proof-${{ github.run_id }}
           path: |
             SingularityBunnies/artifacts/bunnies-population.svg
             SingularityBunnies/artifacts/bunnies-population.json
+            SingularityBunnies/artifacts/bunnies-population.browser-submission.json
           if-no-files-found: error
           retention-days: 30
