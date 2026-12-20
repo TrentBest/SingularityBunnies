@@ -75,7 +75,7 @@ const { PNG } = require('pngjs');
         reproductionDiagnostics.cap === undefined ||
         !censusRules.explanation?.includes('180-tick age boundary') ||
         !censusRules.explanation.includes('50% energy') ||
-        !censusRules.explanation.includes('144-resident natural cap'))
+        !censusRules.explanation.includes('4,096-resident population cap'))
       throw new Error('Census does not explain or expose all natural reproduction eligibility reasons: ' +
         JSON.stringify({ censusRules, reproductionDiagnostics }));
 
@@ -89,12 +89,15 @@ const { PNG } = require('pngjs');
         rows: snapshot?.rabbits?.length,
         distinctAges: new Set(snapshot?.rabbits?.map(r => r.age)).size,
         distinctEnergy: new Set(snapshot?.rabbits?.map(r => r.energy)).size,
-        leaksRendererObjects: snapshot?.rabbits?.some(r => 'mesh' in r || 'root' in r)
+        leaksRendererObjects: snapshot?.rabbits?.some(r => 'mesh' in r || 'root' in r),
+        reproductionPopulationLimit: descriptor?.reproductionPopulationLimit,
+        capacity: descriptor?.capacity
       };
     });
     if (engineNeutral.schemaVersion !== 1 || engineNeutral.rows !== engineNeutral.count ||
         engineNeutral.count < 36 || engineNeutral.distinctAges < 20 || engineNeutral.distinctEnergy < 20 ||
-        engineNeutral.leaksRendererObjects)
+        engineNeutral.leaksRendererObjects || engineNeutral.reproductionPopulationLimit !== 4096 ||
+        engineNeutral.capacity !== 4096)
       throw new Error('Engine-neutral simulation snapshot or founder phase variation is invalid: ' + JSON.stringify(engineNeutral));
 
     const naturalPopulation = await page.evaluate(() => ({
