@@ -64,6 +64,24 @@ const { PNG } = require('pngjs');
         !censusRules.explanation.includes('50% energy'))
       throw new Error('Census does not explain or expose natural reproduction eligibility: ' + JSON.stringify(censusRules));
 
+    const engineNeutral = await page.evaluate(() => {
+      const descriptor = window.BunniesSimulation?.getWorkloadDescriptor();
+      const snapshot = window.BunniesSimulation?.getSnapshot();
+      return {
+        schemaVersion: snapshot?.schemaVersion,
+        descriptorSeed: descriptor?.seed,
+        count: snapshot?.population,
+        rows: snapshot?.rabbits?.length,
+        distinctAges: new Set(snapshot?.rabbits?.map(r => r.age)).size,
+        distinctEnergy: new Set(snapshot?.rabbits?.map(r => r.energy)).size,
+        leaksRendererObjects: snapshot?.rabbits?.some(r => 'mesh' in r || 'root' in r)
+      };
+    });
+    if (engineNeutral.schemaVersion !== 1 || engineNeutral.rows !== 36 ||
+        engineNeutral.distinctAges < 20 || engineNeutral.distinctEnergy < 20 ||
+        engineNeutral.leaksRendererObjects)
+      throw new Error('Engine-neutral simulation snapshot or founder phase variation is invalid: ' + JSON.stringify(engineNeutral));
+
     const initialPopulation = await page.evaluate(() => ({
       population: document.querySelector('#pop')?.textContent,
       action: document.querySelector('#populationAction')?.textContent
