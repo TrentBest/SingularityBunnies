@@ -77,8 +77,8 @@ const { PNG } = require('pngjs');
         leaksRendererObjects: snapshot?.rabbits?.some(r => 'mesh' in r || 'root' in r)
       };
     });
-    if (engineNeutral.schemaVersion !== 1 || engineNeutral.rows !== 36 ||
-        engineNeutral.distinctAges < 20 || engineNeutral.distinctEnergy < 20 ||
+    if (engineNeutral.schemaVersion !== 1 || engineNeutral.rows !== engineNeutral.count ||
+        engineNeutral.count < 36 || engineNeutral.distinctAges < 20 || engineNeutral.distinctEnergy < 20 ||
         engineNeutral.leaksRendererObjects)
       throw new Error('Engine-neutral simulation snapshot or founder phase variation is invalid: ' + JSON.stringify(engineNeutral));
 
