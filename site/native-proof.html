@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101c1b">
+<title>Native Population Proof · SingularityBunnies</title>
+<style>
+:root{color-scheme:dark;--ink:#e9f2e7;--muted:#a4b8aa;--mint:#a9e7b8;--gold:#f2c77d}
+*{box-sizing:border-box}body{margin:0;background:#101c1b;color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{width:min(1120px,calc(100% - 32px));margin:48px auto}
+a{color:var(--mint)}.eyebrow{font:11px ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+h1{font-size:clamp(32px,6vw,56px);line-height:1.04;letter-spacing:-.05em;margin:12px 0}
+p{max-width:760px;color:var(--muted)}figure{margin:28px 0;padding:14px;border:1px solid #b9d6bd33;border-radius:16px;background:#18271f}
+img{display:block;width:100%;height:auto;background:#18271f;border-radius:8px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0}
+dl div{padding:14px;border:1px solid #b9d6bd25;border-radius:10px;background:#ffffff08}
+dt{font:10px ui-monospace,monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+dd{margin:5px 0 0;font:20px ui-monospace,monospace;color:var(--mint)}
+.note{padding:14px 16px;border-left:3px solid var(--gold);background:#ffffff08}
+code{color:#d9e9d7}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">SingularityBunnies / development evidence</div>
+<h1>Native population → Renderer → Visualize</h1>
+<p>This artifact is generated from the native .NET 10 rabbit population. Immutable population snapshots pass through the Workshop Renderer observation policy and Visualize's CPU/SVG backend. It is a real source-backed rendering proof, not a browser simulation screenshot.</p>
+<dl id="facts"><div><dt>Proof status</dt><dd>Loading…</dd></div></dl>
+<figure><img src="native-proof.svg" alt="Top-down CPU/SVG rendering of the native rabbit population, with each rabbit represented as a distinct entity."></figure>
+<p class="note"><strong>Scope boundary:</strong> this proves native snapshot → Renderer → Visualize CPU/SVG manifestation. It does not claim interactive browser 3D, GPU execution, articulated rig animation, or a live native simulation inside this page. Those remain separate integration gates.</p>
+<p><a href="./">← Return to the Living Field Station</a> · <a href="native-proof.json">Inspect the proof manifest</a> · <a href="https://github.com/TrentBest/SingularityBunnies/issues/2">Browser host migration tracker</a></p>
+</main>
+<script type="module">
+const facts=document.querySelector("#facts");
+try{
+ const response=await fetch("native-proof.json",{cache:"no-store"});
+ if(!response.ok)throw new Error("Proof manifest unavailable");
+ const proof=await response.json();
+ const values=[
+  ["Population",proof.source.population],
+  ["Simulation tick",proof.source.tick],
+  ["Renderer commands",proof.renderer.commandCount],
+  ["Backend",proof.visualize.backend],
+  ["Representation groups",Object.values(proof.observer.horizonCounts).reduce((a,b)=>a+b,0)]
+ ];
+ facts.innerHTML=values.map(([label,value])=>"<div><dt>"+String(label)+"</dt><dd>"+String(value)+"</dd></div>").join("");
+}catch(error){facts.innerHTML="<div><dt>Proof status</dt><dd>Unavailable</dd></div>";}
+</script>
+</body>
+</html>
