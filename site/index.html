@@ -154,6 +154,13 @@ for(let i=0;i<scenario.initialPopulation;i++){
  rabbits.push(makeRabbit(id,Math.cos(angle)*radial,Math.sin(angle)*radial,energy,Math.floor(phase*scenario.reproductionIntervalTicks)));
 }
 function stats(){let resting=0,energy=0,eligible=0,lowEnergy=0;for(const r of rabbits){if(r.resting)resting++;if(!r.resting&&r.energy<scenario.minimumReproductionEnergy)lowEnergy++;if(reproductionEnabled&&!r.resting&&r.energy>=scenario.minimumReproductionEnergy&&r.age>0&&r.age%scenario.reproductionIntervalTicks===0)eligible++;energy+=r.energy}return{count:rabbits.length,resting,eligible,lowEnergy,mean:rabbits.length?energy/rabbits.length:0}}
+// Engine-neutral observation boundary: renderers and benchmark adapters receive
+// copied simulation data, never THREE.Object3D references or mutable internals.
+window.BunniesSimulation=Object.freeze({
+ schemaVersion:1,
+ getWorkloadDescriptor(){return Object.freeze({seed:scenario.seed,initialPopulation:scenario.initialPopulation,capacity:scenario.capacity,reproductionIntervalTicks:scenario.reproductionIntervalTicks,reproductionPopulationLimit:scenario.reproductionPopulationLimit,movementDistancePerTick:scenario.movementDistancePerTick,tickRate:30,simulationSpeed:simSpeed})},
+ getSnapshot(){return Object.freeze({schemaVersion:1,tick,population:rabbits.length,births,paused:simPaused,rabbits:rabbits.map(r=>Object.freeze({id:r.id,x:r.x,z:r.z,heading:r.heading,age:r.age,energy:r.energy,resting:r.resting,activityPhase:r.activityPhase,movementScale:r.movementScale,gesturePhase:r.phase}))})}
+});
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2200)}
 function showRabbit(r){selected=r;$('rabbitName').textContent='Rabbit #'+String(r.id).padStart(4,'0');$('rabbitMeta').textContent=(r.resting?'RESTING':'WANDERING')+' / LIVE SNAPSHOT';$('energyText').textContent=Math.round(r.energy*100)+'%';$('energyBar').style.width=(r.energy*100)+'%';$('ageText').textContent=r.age.toLocaleString()+' ticks';$('ageBar').style.width=Math.min(100,r.age/scenario.maximumAgeTicks*100)+'%';$('rabbitNote').textContent=r.resting?'This individual is stationary while its energy reserve recovers.':'This individual is active. Its movement is derived from the scenario seed, tick and stable identity.';$('inspector').classList.add('open')}
 $('closeInspector').onclick=()=>{$('inspector').classList.remove('open');selected=null};$('closeStation').onclick=()=> $('stationPanel').classList.remove('open');
