@@ -31,7 +31,10 @@ const { PNG } = require('pngjs');
     // Entering the field requests pointer lock on the canvas. Release it before
     // exercising ordinary DOM controls so the browser does not retarget clicks.
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.pointerLockElement === null);
+    // Explicitly release pointer lock as well: headless Chromium can deliver Escape
+    // before the asynchronous pointer-lock transition has settled.
+    await page.evaluate(() => document.exitPointerLock?.());
+    await page.waitForFunction(() => document.pointerLockElement === null, null, { timeout: 5000 });
     await page.locator('#journeyToggle').click();
     if (!(await page.locator('#journeyPanel').isVisible()))
       throw new Error('Workshop journey disclosure panel did not open');
