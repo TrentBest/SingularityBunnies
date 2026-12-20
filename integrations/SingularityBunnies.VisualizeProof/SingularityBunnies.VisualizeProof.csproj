@@ -11,5 +11,6 @@
     <ProjectReference Include="../SingularityBunnies.RendererAdapter/SingularityBunnies.RendererAdapter.csproj" />
     <ProjectReference Include="../../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj" />
     <ProjectReference Include="../../../TheSingularityWorkshop.Visualize/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj" />
+    <ProjectReference Include="../../../TheSingularityWorkshop.Visualize/src/GPU/TheSingularityWorkshop.Visualize.GPU.csproj" />
   </ItemGroup>
 </Project>
