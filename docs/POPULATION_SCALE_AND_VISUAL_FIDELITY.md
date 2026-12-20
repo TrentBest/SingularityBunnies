@@ -120,3 +120,19 @@ The current visitor-facing `site/index.html` imports Three.js **0.160.0** from j
 The Workshop-owned browser candidate is not yet a parity replacement. Visualize has an Array-First WebGPU runner with indexed instancing and measured browser-side frame/submit intervals, and a separate Visualize frame-envelope WebGPU backend. The latter currently rejects instanced commands; the Array-First runner uses a simplified XY mapping rather than the current exhibit's full 3D camera, lighting, materials, shadows, articulated rabbit meshes, and animation. These are useful foundations, not an apples-to-apples win.
 
 The comparison is tracked in [Bunnies #8](https://github.com/TrentBest/SingularityBunnies/issues/8), coordinated with [Visualize #64](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/64) and [Renderer #43](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/43). Until equivalent workloads and visual features are measured repeatedly on the same browser/device, no performance winner is claimed and the current Three.js baseline remains in place. Three.js content interoperation is explicitly deferred; first establish and measure the standalone Workshop-owned path.
+
+## Visitor exhibit population controls (verified 2026-12-20)
+
+The browser field station currently starts with **36** compact rabbits (model root scale 0.48). Natural reproduction is enabled by default and is independent of the stress-test ramp:
+
+- Eligible active rabbits can reproduce every 180 simulation ticks when their energy reserve is at least 0.5.
+- Natural growth is capped at 144 residents. The field station exposes an explicit reproduction ON/OFF control.
+- The separate stress test adds cohorts toward the 4,096-rabbit presentation ceiling; it is not required for natural births.
+- A global PAUSE/RESUME control freezes simulation ticks, rabbit presentation time, and eagle restoration together. The visitor can still move the camera while paused.
+- Per-tick movement distance is 0.012 in the browser scenario (previously 0.025). The current hop/bob is intentionally restrained and remains a temporary presentation approximation, not the Gestures locomotion implementation.
+
+The reusable quadruped hop/gait contract is being developed in [Gestures #51](https://github.com/TrentBest/TheSingularityWorkshop.Gestures/issues/51); Bunnies integration follow-through is tracked in [Bunnies #10](https://github.com/TrentBest/SingularityBunnies/issues/10). Browser smoke coverage verifies natural births without stress mode, pause/resume tick stability, and restoration to the original 36 residents.
+
+## Benchmark scope distinction
+
+The existing .NET 10 Bunnies benchmark harness measures native population update and FSM_API processing-group costs, including tick percentiles, throughput, allocation, working set, behavior update counts, and handle counts. It does **not** measure browser rendering or establish a Three.js-versus-Workshop renderer winner. The native Bunnies → Renderer → Visualize proof workflow validates the Workshop pipeline on its own contracts; the visitor-facing browser exhibit still uses Three.js 0.160.0 as an explicitly isolated external baseline. A reusable cross-renderer benchmark harness is tracked in [Visualize #66](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/66), with the apples-to-apples Bunnies comparison in [Bunnies #8](https://github.com/TrentBest/SingularityBunnies/issues/8). No performance victory is claimed until both paths execute equivalent workloads at comparable visual fidelity.
