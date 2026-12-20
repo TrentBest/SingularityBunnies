@@ -48,6 +48,13 @@ jobs:
           ref: development
           path: TheSingularityWorkshop.Visualize
           submodules: recursive
+      - name: Checkout Workshop Physics
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Physics
+          ref: development
+          path: TheSingularityWorkshop.Physics
+          submodules: recursive
       - name: Checkout FSM_API
         uses: actions/checkout@v4
         with:
@@ -75,6 +82,19 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Generate and validate Physics-owned radiation observation
+        id: physics
+        env:
+          PHYSICS_SOURCE_REVISION: ${{ steps.physics.outputs.revision }}
+        run: |
+          set -euo pipefail
+          echo "revision=$(git -C TheSingularityWorkshop.Physics rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          dotnet run \
+            --project TheSingularityWorkshop.Physics/tools/GraySurfaceAbsorptionRunRecordGenerator/GraySurfaceAbsorptionRunRecordGenerator.csproj \
+            --configuration Release \
+            -- SingularityBunnies/site/native-visualize/physics-observation.json
+          node SingularityBunnies/tests/physics-observation-contract.test.mjs \
+            SingularityBunnies/site/native-visualize/physics-observation.json
       - name: Validate the SURPS Shop boundary
         run: node SingularityBunnies/tests/surps-shop-boundary.test.cjs
       - name: Test native rabbit population and FSM_API lifecycle
@@ -107,7 +127,23 @@ jobs:
           page = Path("SingularityBunnies/site/native-visualize/visualizer-frame.html")
           source = page.read_text(encoding="utf-8")
           anchor = '<section class="panel" aria-label="Visualize WebGPU frame submission">'
-          note = '<p>Native Bunnies frame: <a href="./submission.json">download the generated submission</a>, then select that file below. This is the exact native snapshot → Renderer → Visualize frame used by the Pages proof.</p>\n'
+          note = '''<section class="panel" id="physics-observation" aria-label="Physics radiation observation" data-state="loading">
+            <h2>Physics / Radiant Observation</h2>
+            <p id="physics-observation-status">Loading the source-generated observation…</p>
+            <dl>
+              <dt>Physics source revision</dt><dd id="physics-source-revision">—</dd>
+              <dt>Radiant source</dt><dd id="physics-source-id">—</dd>
+              <dt>Incident gray irradiance</dt><dd id="physics-irradiance">—</dd>
+              <dt>Known absorptance interval</dt><dd id="physics-absorptance">—</dd>
+              <dt>Absorbed-power interval</dt><dd id="physics-absorbed-power">—</dd>
+              <dt>Model</dt><dd id="physics-model">—</dd>
+            </dl>
+            <p>Illustrative fixture only. This is a physical energy observation, not a scene-light, color, visibility, or shadow solution.</p>
+            <a href="./physics-observation.json">Inspect the exact Physics-generated JSON record</a>
+          </section>
+          <p>Native Bunnies frame: <a href="./submission.json">download the generated submission</a>, then select that file below. This is the exact native snapshot → Renderer → Visualize frame used by the Pages proof.</p>
+          <script type="module" src="./physics-observation.mjs"></script>'''
+
           if anchor not in source:
               raise SystemExit("Visualize browser host panel anchor was not found")
           page.write_text(source.replace(anchor, note + anchor, 1), encoding="utf-8")
@@ -190,3 +226,5 @@ jobs:
           grep -F 'Render all commands' deployed-visualizer-frame.html
           curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/submission.json" -o deployed-native-submission.json
           grep -F '"schema":"visualize.browser-submission.v1"' deployed-native-submission.json
+          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/physics-observation.json" -o deployed-physics-observation.json
+          grep -F '"modelId": "physics.radiation.gray-surface-absorption.v1"' deployed-physics-observation.json
