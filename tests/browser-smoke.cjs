@@ -54,6 +54,16 @@ const { PNG } = require('pngjs');
     if (!resumedPassport.enabled || !resumedPassport.recorded)
       throw new Error('Resume did not restore local journey memory: ' + JSON.stringify(resumedPassport));
 
+    const censusRules = await page.evaluate(() => ({
+      eligible: document.querySelector('#stationEligible')?.textContent,
+      lowEnergy: document.querySelector('#stationLowEnergy')?.textContent,
+      explanation: document.querySelector('#stationPanel p')?.textContent
+    }));
+    if (censusRules.eligible === undefined || censusRules.lowEnergy === undefined ||
+        !censusRules.explanation?.includes('180-tick age boundary') ||
+        !censusRules.explanation.includes('50% energy'))
+      throw new Error('Census does not explain or expose natural reproduction eligibility: ' + JSON.stringify(censusRules));
+
     const initialPopulation = await page.evaluate(() => ({
       population: document.querySelector('#pop')?.textContent,
       action: document.querySelector('#populationAction')?.textContent
