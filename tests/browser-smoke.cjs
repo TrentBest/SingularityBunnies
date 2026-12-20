@@ -34,9 +34,32 @@ const { PNG } = require('pngjs');
     if (!passportInitial.available || passportInitial.schema !== 1 || !passportInitial.enabled || !passportInitial.recorded)
       throw new Error('Local Workshop passport did not record the Bunnies visit: ' + JSON.stringify(passportInitial));
     await page.locator('#enter').click();
-    // Entering the field requests pointer lock on the canvas. Release it before
-    // exercising ordinary DOM controls so the browser does not retarget clicks.
+    await page.waitForFunction(() => document.pointerLockElement === document.querySelector('#world canvas'), null, { timeout: 5000 });
+    await page.keyboard.down('KeyW');
+    const heldBeforePointerUnlock = await page.evaluate(() => window.BunniesInputDiagnostics?.snapshot());
+    if (!heldBeforePointerUnlock?.heldKeys.includes('KeyW'))
+      throw new Error('First-person keyboard source was not acquired: ' + JSON.stringify(heldBeforePointerUnlock));
+    // Pointer-lock loss must invalidate every held movement source, even when
+    // the browser does not deliver a matching key-up event.
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.pointerLockElement === null, null, { timeout: 5000 });
+    const afterPointerUnlock = await page.evaluate(() => window.BunniesInputDiagnostics?.snapshot());
+    if (afterPointerUnlock?.heldKeys.length !== 0 || afterPointerUnlock.lastInputReset !== 'pointer-lock-lost')
+      throw new Error('Pointer-lock loss did not clear held movement sources: ' + JSON.stringify(afterPointerUnlock));
+    await page.keyboard.up('KeyW');
+
+    await page.keyboard.down('KeyW');
+    const heldBeforeBlur = await page.evaluate(() => window.BunniesInputDiagnostics?.snapshot());
+    if (!heldBeforeBlur?.heldKeys.includes('KeyW'))
+      throw new Error('Keyboard source was not reacquired after pointer unlock: ' + JSON.stringify(heldBeforeBlur));
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    const afterBlur = await page.evaluate(() => window.BunniesInputDiagnostics?.snapshot());
+    if (afterBlur?.heldKeys.length !== 0 || afterBlur.lastInputReset !== 'window-blur')
+      throw new Error('Window blur did not clear held movement sources: ' + JSON.stringify(afterBlur));
+    await page.keyboard.up('KeyW');
+
+    // Release pointer lock before exercising ordinary DOM controls so the
+    // browser does not retarget clicks.
     // Explicitly release pointer lock as well: headless Chromium can deliver Escape
     // before the asynchronous pointer-lock transition has settled.
     await page.evaluate(() => document.exitPointerLock?.());
