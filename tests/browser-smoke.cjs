@@ -65,10 +65,19 @@ const { PNG } = require('pngjs');
       lowEnergy: document.querySelector('#stationLowEnergy')?.textContent,
       explanation: document.querySelector('#stationPanel p')?.textContent
     }));
+    const reproductionDiagnostics = await page.evaluate(() => ({
+      resting: document.querySelector('#stationRestingIneligible')?.textContent,
+      interval: document.querySelector('#stationIntervalWaiting')?.textContent,
+      cap: document.querySelector('#stationLimitBlocked')?.textContent
+    }));
     if (censusRules.eligible === undefined || censusRules.lowEnergy === undefined ||
+        reproductionDiagnostics.resting === undefined || reproductionDiagnostics.interval === undefined ||
+        reproductionDiagnostics.cap === undefined ||
         !censusRules.explanation?.includes('180-tick age boundary') ||
-        !censusRules.explanation.includes('50% energy'))
-      throw new Error('Census does not explain or expose natural reproduction eligibility: ' + JSON.stringify(censusRules));
+        !censusRules.explanation.includes('50% energy') ||
+        !censusRules.explanation.includes('144-resident natural cap'))
+      throw new Error('Census does not explain or expose all natural reproduction eligibility reasons: ' +
+        JSON.stringify({ censusRules, reproductionDiagnostics }));
 
     const engineNeutral = await page.evaluate(() => {
       const descriptor = window.BunniesSimulation?.getWorkloadDescriptor();
