@@ -235,7 +235,7 @@ function step(){
    // The model's forward axis is -Z; derive yaw from the actual travel vector.
    r.mesh.rotation.y=Math.atan2(-Math.cos(r.heading),-Math.sin(r.heading));
   }
-  if(reproductionEnabled&&rabbits.length+newborns.length<scenario.reproductionPopulationLimit&&!wasResting&&!r.resting&&r.age%scenario.reproductionIntervalTicks===0&&r.energy>=scenario.minimumReproductionEnergy){const offsetX=(mix(scenario.seed,tick,r.id)-.5)*1.2,offsetZ=(mix(scenario.seed,tick+1,r.id)-.5)*1.2;newborns.push([r.x+offsetX,r.z+offsetZ]);}
+  if(!restoreActive&&reproductionEnabled&&rabbits.length+newborns.length<scenario.reproductionPopulationLimit&&!wasResting&&!r.resting&&r.age%scenario.reproductionIntervalTicks===0&&r.energy>=scenario.minimumReproductionEnergy){const offsetX=(mix(scenario.seed,tick,r.id)-.5)*1.2,offsetZ=(mix(scenario.seed,tick+1,r.id)-.5)*1.2;newborns.push([r.x+offsetX,r.z+offsetZ]);}
   kept.push(r);
  }
  rabbits=kept;
