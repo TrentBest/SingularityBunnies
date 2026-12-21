@@ -17,6 +17,13 @@ const { PNG } = require('pngjs');
   try {
     await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 45000 });
     await page.waitForSelector('#world canvas', { timeout: 15000 });
+    const nativeProofLinks = await page.evaluate(() => ({
+      preview: document.querySelector('a[href="./native-visualize/visualizer-frame.html"]')?.textContent,
+      submission: document.querySelector('a[href="./native-visualize/submission.json"]')?.getAttribute('download')
+    }));
+    if (!nativeProofLinks.preview?.includes('OPEN WORKSHOP WEBGPU PROOF') ||
+        nativeProofLinks.submission !== 'bunnies-native-frame.json')
+      throw new Error('Native Workshop proof is not discoverable from the field-station entrance: ' + JSON.stringify(nativeProofLinks));
     const bootPopulation = await page.evaluate(() => ({
       population: document.querySelector('#pop')?.textContent,
       action: document.querySelector('#populationAction')?.textContent
