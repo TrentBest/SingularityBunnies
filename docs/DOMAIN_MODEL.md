@@ -25,8 +25,24 @@ The core remains headless and does not depend on Renderer or Visualize. The Rend
 | Behavior | `Wandering` and `Resting` are authoritative integer-backed FSM_API states; `RabbitSnapshot.Behavior` is a projection of `FSMHandleInt.CurrentStateID`. Energy drain applies to active ticks; resting ticks recover energy. Separate rest/resume thresholds provide hysteresis. Each rabbit is assigned to a stable-ID cohort; the host advances one processing group per simulation tick. `BehaviorProcessRate` controls execution on each group update (`-1` every call, positive N every Nth call). |
 | Reproduction | Optional age-interval event during an active wandering tick, subject to minimum energy. Telemetry distinguishes `BirthsAttempted`, accepted `TotalBirths`, and `BirthsRejectedCapacity`; every eligible reproduction event is counted even when the population is full. A newborn starts at the parent's post-movement position with age zero and initial energy. |
 | Mortality | Energy death when active-tick drain reaches zero or below; age death when the rabbit has already reached its configured maximum age at the start of a tick. The default maximum is `int.MaxValue`, so ordinary scenarios do not silently age out at 100,000 ticks; finite age limits remain explicit scenario choices. |
+| Conversion | A host-authorized Bunnies lifecycle transition removes one active rabbit and emits one stable, provenance-bearing collectible; process-local replay protection is tested, while durable shared authority remains a host responsibility. |
 | Observation | Immutable per-rabbit snapshots expose stable ID, age, position, energy, FSM-derived behavior, and the current normalized world-plane locomotion heading. Aggregate statistics include FSM callback/update count and live handle count. |
 | Storage | Fixed-capacity parallel arrays hold numeric measurements and transforms. Each live rabbit owns one caller-owned FSM context and one integer-backed `FSMHandleInt`; a small set of equivalent definitions is shared across cohort groups. |
+
+| Conversion | A host-authorized, Bunnies-owned lifecycle transition removes one active simulated rabbit and emits one stable rabbit-foot collectible record. The collectible preserves world ID, source rabbit ID, source world revision, source simulation tick, activity ID, and visitor custody owner. Request replay is idempotent within the process; a different request cannot convert the same rabbit again. This in-process service is not durable persistence, cross-process concurrency, identity, transport, or Economy settlement. |
+
+### Rabbit conversion vertical slice
+
+`RabbitConversionService` is the first executable domain seam for the optional return-visit activity:
+
+- The trusted host supplies the authorization decision and a visitor-session identifier; browser passport data is not accepted as authority.
+- The Bunnies population removes the source rabbit from its active set and unregisters its FSM_API handle in the same domain operation. Array compaction preserves the surviving rabbits' stable IDs, state, and handle contexts.
+- The collectible ID is deterministic for the world and source rabbit (`rabbit-foot:{worldId}:{rabbitId}`). Provenance records the post-transition world revision and source simulation tick.
+- The same request ID and same visitor/rabbit tuple returns the original collectible as a replay. Reusing a request ID for a different command is rejected. A different request targeting an already converted or absent rabbit cannot mint another collectible.
+- A process-local lock serializes commands through one service instance. A real multi-host world still requires ServerApp's durable authority, revision/CAS semantics, and synchronization; this class must not be mistaken for that service.
+- Economy owns custody transfer, stock, fictional pricing, ledger settlement, and receipts. This Bunnies service does not create currency, offer an item for sale, or expose a redeemable asset.
+
+The NUnit proof covers population removal and FSM handle accounting, stable provenance, replay, request-key conflict, unauthorized/missing rabbit, and 32 concurrent attempts against one source rabbit. The first successful conversion is the only mutation.
 
 ### Tick semantics
 
