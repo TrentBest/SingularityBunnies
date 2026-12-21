@@ -96,13 +96,21 @@ public sealed class RabbitConversionService
                 return new RabbitConversionResult(RabbitConversionStatus.Replayed, prior.Collectible, prior.WorldRevision);
             }
 
-            if (_convertedRabbits.ContainsKey(rabbitId) || !_population.TryRemoveRabbit(rabbitId, out _))
+            if (_convertedRabbits.ContainsKey(rabbitId) || !_population.TryRemoveRabbit(rabbitId, out RabbitSnapshot source))
                 return new RabbitConversionResult(RabbitConversionStatus.RabbitUnavailable, null, _worldRevision);
 
-            // The source snapshot is captured by the population at the removal boundary.
-            // Re-read is intentionally not used: the conversion method below captures it
-            // through the dedicated overload to keep provenance tied to the removed rabbit.
-            throw new InvalidOperationException("Internal conversion snapshot path was not initialized.");
+            _worldRevision++;
+            var collectible = new RabbitFootCollectible(
+                CollectibleId: $"rabbit-foot:{_worldId}:{rabbitId}",
+                WorldId: _worldId,
+                SourceRabbitId: source.Id,
+                SourceWorldRevision: _worldRevision,
+                SourceSimulationTick: _population.Tick,
+                ActivityId: ReturnVisitActivityId,
+                OwnerVisitorId: visitorId);
+            _convertedRabbits.Add(rabbitId, collectible);
+            _requests.Add(requestId, new RequestRecord(rabbitId, visitorId, collectible, _worldRevision));
+            return new RabbitConversionResult(RabbitConversionStatus.Converted, collectible, _worldRevision);
         }
     }
 
