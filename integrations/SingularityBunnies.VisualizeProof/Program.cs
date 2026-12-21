@@ -114,11 +114,20 @@ var viewMatrix = Matrix4x4.CreateLookAt(observerPosition, Vector3.Zero, Vector3.
 var projection = Matrix4x4.CreatePerspectiveFieldOfView(0.8f, 16f / 9f, 0.1f, 100f);
 var view = new RenderView(observerPosition, viewMatrix, projection);
 var sourceRevisionId = $"seed-{seed:X}-tick-{statistics.Tick}";
+const string observerId = "bunnies-proof-observer";
+const long observerRevision = 1;
+const string coordinateFrame = "bunnies-world-xy";
+const string spatialUnit = "habitat-units";
 var rendererFrame = new RenderFrame(
     view,
     commands,
     sourceId: "SingularityBunnies.RabbitPopulation",
     sourceRevision: statistics.Tick,
+    imageCompositions: Array.Empty<RenderImageComposition>(),
+    observerId: observerId,
+    observerRevision: observerRevision,
+    coordinateFrame: coordinateFrame,
+    spatialUnit: spatialUnit,
     sourceRevisionId: sourceRevisionId);
 
 var adapter = new RendererFrameAdapter();
@@ -130,7 +139,15 @@ var browserSubmission = VisualizerFrameSubmissionExporter.Export(
     new VisualizerFrameProvenance(
         rendererVisualizerFrame.SourceId,
         rendererVisualizerFrame.SourceRevision,
-        rendererVisualizerFrame.SourceRevisionId));
+        rendererVisualizerFrame.SourceRevisionId,
+        rendererVisualizerFrame.ObserverId,
+        rendererVisualizerFrame.ObserverRevision,
+        rendererVisualizerFrame.CoordinateFrame,
+        rendererVisualizerFrame.SpatialUnit));
+if (!browserSubmission.Contains("\"observer\":{\"observerId\":\"bunnies-proof-observer\",\"observerRevision\":1}", StringComparison.Ordinal) ||
+    !browserSubmission.Contains("\"coordinateFrame\":\"bunnies-world-xy\"", StringComparison.Ordinal) ||
+    !browserSubmission.Contains("\"spatialUnit\":\"habitat-units\"", StringComparison.Ordinal))
+    throw new InvalidOperationException("The browser envelope must preserve the exact observer and spatial provenance used by Renderer.");
 if (!browserSubmission.Contains("\"instanceResourceId\":4", StringComparison.Ordinal) ||
     !browserSubmission.Contains("\"instanceCount\":1", StringComparison.Ordinal) ||
     !browserSubmission.Contains("\"entityId\":", StringComparison.Ordinal))
@@ -179,6 +196,13 @@ var manifest = new
     {
         frameType = nameof(RenderFrame),
         commandCount = rendererFrame.Commands.Count,
+        sourceId = rendererVisualizerFrame.SourceId,
+        sourceRevision = rendererVisualizerFrame.SourceRevision,
+        sourceRevisionId = rendererVisualizerFrame.SourceRevisionId,
+        observerId = rendererVisualizerFrame.ObserverId,
+        observerRevision = rendererVisualizerFrame.ObserverRevision,
+        coordinateFrame = rendererVisualizerFrame.CoordinateFrame,
+        spatialUnit = rendererVisualizerFrame.SpatialUnit,
         entityIds = rendererFrame.Commands.Select(command => command.Entity.Value).ToArray()
     },
     visualize = new
