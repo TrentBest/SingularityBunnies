@@ -247,6 +247,48 @@ public sealed class RabbitPopulation
         return count;
     }
 
+    /// <summary>Removes one live rabbit by stable identity and returns its final observation.</summary>
+    /// <remarks>This is a domain lifecycle operation. The caller owns authorization, persistence, and shared-world concurrency.</remarks>
+    public bool TryRemoveRabbit(long rabbitId, out RabbitSnapshot removed)
+    {
+        if (rabbitId <= 0) throw new ArgumentOutOfRangeException(nameof(rabbitId));
+        for (int i = 0; i < Count; i++)
+        {
+            if (_ids[i] != rabbitId) continue;
+
+            removed = new RabbitSnapshot(_ids[i], _ages[i], _x[i], _y[i], _energy[i], GetBehavior(i))
+            {
+                HeadingRadians = _heading[i],
+                WanderLegTicksRemaining = _wanderLegRemaining[i]
+            };
+
+            _behaviorRuntime.RemoveInstance(_behaviorHandles[i]);
+            int last = Count - 1;
+            if (i != last)
+            {
+                _ids[i] = _ids[last];
+                _ages[i] = _ages[last];
+                _x[i] = _x[last];
+                _y[i] = _y[last];
+                _energy[i] = _energy[last];
+                _heading[i] = _heading[last];
+                _targetHeading[i] = _targetHeading[last];
+                _wanderLegRemaining[i] = _wanderLegRemaining[last];
+                _behaviorContexts[i] = _behaviorContexts[last];
+                _behaviorHandles[i] = _behaviorHandles[last];
+                _behaviorContexts[i].Slot = i;
+            }
+
+            _behaviorContexts[last] = null!;
+            _behaviorHandles[last] = null!;
+            Count--;
+            return true;
+        }
+
+        removed = default;
+        return false;
+    }
+
     /// <summary>Advances the simulation by a non-negative number of fixed ticks.</summary>
     public void Advance(int ticks = 1)
     {
