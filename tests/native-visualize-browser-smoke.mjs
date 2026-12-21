@@ -54,7 +54,12 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   const pageErrors = [];
+  const failedModuleResponses = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("response", response => {
+    if (response.url().endsWith(".mjs") && response.status() >= 400)
+      failedModuleResponses.push(response.status() + " " + response.url());
+  });
   await page.goto("http://127.0.0.1:8765/SingularityBunnies/site/native-visualize/visualizer-frame.html", { waitUntil: "networkidle" });
   await page.waitForFunction(() =>
     document.querySelector("#physics-observation")?.dataset.state === "loaded",
@@ -65,6 +70,8 @@ try {
   assert.match(physicsPanel, /850 W\/m²/);
   assert.match(physicsPanel, /306–357 W/);
   assert.match(physicsPanel, /Illustrative fixture only/);
+  assert.deepEqual(failedModuleResponses, [], "A Visualize browser runtime module failed to load.");
+  assert.deepEqual(pageErrors, [], "The Visualize browser host failed during module initialization.");
   await page.locator("#submission").setInputFiles(fixture);
   const renderButton = page.getByRole("button", { name: "Render all commands" });
   await page.waitForFunction(() => {
