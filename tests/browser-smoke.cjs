@@ -29,10 +29,22 @@ const { PNG } = require('pngjs');
       available: !!window.WorkshopPassport,
       schema: window.WorkshopPassport?.getSnapshot()?.schema,
       enabled: window.WorkshopPassport?.getSnapshot()?.enabled,
-      recorded: window.WorkshopPassport?.hasVisited('singularity-bunnies')
+      recorded: window.WorkshopPassport?.hasVisited('singularity-bunnies'),
+      visitCount: window.WorkshopPassport?.getSnapshot()?.visits?.['singularity-bunnies']?.visitCount,
+      returnVisitVisible: !document.querySelector('#returnVisitPanel')?.hidden
     }));
-    if (!passportInitial.available || passportInitial.schema !== 1 || !passportInitial.enabled || !passportInitial.recorded)
-      throw new Error('Local Workshop passport did not record the Bunnies visit: ' + JSON.stringify(passportInitial));
+    if (!passportInitial.available || passportInitial.schema !== 1 || !passportInitial.enabled || !passportInitial.recorded ||
+        passportInitial.visitCount !== 1 || passportInitial.returnVisitVisible)
+      throw new Error('First visit did not retain baseline behavior or incorrectly exposed the return activity: ' + JSON.stringify(passportInitial));
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('#world canvas', { timeout: 15000 });
+    const returnVisit = await page.evaluate(() => ({
+      visitCount: window.WorkshopPassport?.getSnapshot()?.visits?.['singularity-bunnies']?.visitCount,
+      visible: !document.querySelector('#returnVisitPanel')?.hidden
+    }));
+    if (returnVisit.visitCount !== 2 || !returnVisit.visible)
+      throw new Error('Second visit did not reveal the optional Warren keepsake activity: ' + JSON.stringify(returnVisit));
     // Headless Chromium does not reliably grant real pointer lock. Keep the
     // browser event lifecycle under test, but inject the host-observed lock state
     // so this test does not pretend to prove a physical browser permission grant.
@@ -51,6 +63,10 @@ const { PNG } = require('pngjs');
     });
     await page.locator('#enter').click();
     await page.waitForFunction(() => document.querySelector('#intro')?.classList.contains('hidden'), null, { timeout: 5000 });
+    await page.locator('#returnVisitAction').click();
+    const returnBoundary = await page.locator('#returnVisitStatus').textContent();
+    if (!returnBoundary?.includes('cannot authorize') || !returnBoundary.includes('connected Workshop host'))
+      throw new Error('Return activity overstated what the static Pages host can authorize: ' + returnBoundary);
     await page.evaluate(() => window.setBunniesPointerLockForTest(true));
     await page.waitForFunction(() => window.BunniesInputDiagnostics?.snapshot().pointerLocked, null, { timeout: 5000 });
     await page.keyboard.down('KeyW');
@@ -100,9 +116,10 @@ const { PNG } = require('pngjs');
     const pausedPassport = await page.evaluate(() => ({
       enabled: window.WorkshopPassport.getSnapshot().enabled,
       recorded: window.WorkshopPassport.hasVisited('singularity-bunnies'),
-      visits: Object.keys(window.WorkshopPassport.getSnapshot().visits)
+      visits: Object.keys(window.WorkshopPassport.getSnapshot().visits),
+      returnVisitVisible: !document.querySelector('#returnVisitPanel').hidden
     }));
-    if (pausedPassport.enabled || pausedPassport.recorded || pausedPassport.visits.length !== 0)
+    if (pausedPassport.enabled || pausedPassport.recorded || pausedPassport.visits.length !== 0 || pausedPassport.returnVisitVisible)
       throw new Error('Pause & clear did not erase and disable local journey memory: ' + JSON.stringify(pausedPassport));
     await page.locator('#journeyResume').click();
     const resumedPassport = await page.evaluate(() => ({

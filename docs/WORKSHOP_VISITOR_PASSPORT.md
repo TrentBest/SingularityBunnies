@@ -16,6 +16,12 @@ The passport stores only:
 
 It stores no name, email, account ID, location, device fingerprint, or personal profile. It makes no network request. The field station exposes a **Workshop Journey · Local** panel with an explanation and **Pause & Clear / Resume** controls. Pausing clears all visit stamps and prevents further recording until resumed.
 
+## Return-visit discovery
+
+Bunnies records the current visit before evaluating the optional return-visit invitation. The invitation is hidden on the first recorded visit and appears when the browser-local count reaches two or more. It is a presentation-only discovery: the passport is visitor-controlled and cannot authorize rabbit conversion, prove collectible ownership, confirm physical pickup, or settle Economy. The static Pages exhibit explains that a connected Workshop host is required.
+
+The native `RabbitConversionService` owns the host-authorized domain transition. Economy owns market listing and ledger settlement. ServerApp's host adapter joins those contracts only after the trusted host resolves the visitor to a seller account and confirms custody. Pausing/clearing the passport removes the return-visit invitation until the visitor resumes and records visits again.
+
 ## Destination behavior
 
 A destination may ask `window.WorkshopPassport.hasVisited("singularity-bunnies")` and choose an authored, presentation-only trace. Bunnies does not prescribe the destination's art or narrative. The destination must preserve its baseline for first-time visitors and must not make its simulated inhabitants react to an incidental cameo.
