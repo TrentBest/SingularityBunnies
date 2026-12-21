@@ -118,6 +118,9 @@ jobs:
           cp SingularityBunnies/artifacts/bunnies-population.browser-submission.json SingularityBunnies/site/native-visualize/submission.json
           cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.mjs SingularityBunnies/site/native-visualize/
           cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.mjs SingularityBunnies/site/native-visualize/
+          cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.mjs SingularityBunnies/site/native-visualize/
+          cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-observer.mjs SingularityBunnies/site/native-visualize/
+          cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-runtime.mjs SingularityBunnies/site/native-visualize/
           cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html SingularityBunnies/site/native-visualize/visualizer-frame.html
           python3 - <<'PY'
           from pathlib import Path
