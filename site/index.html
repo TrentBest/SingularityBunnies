@@ -201,7 +201,7 @@ $('pauseSimulation').addEventListener('click',()=>{simPaused=!simPaused;$('pause
 const keys=Object.create(null);let yaw=0,pitch=0,locked=false,inputEpoch=0,lastInputReset='initial';
 const navigationInput={forward:0,strafe:0,sprint:false};
 const touchState={movePointer:null,lookPointer:null,forward:0,strafe:0,sprint:false,lookX:0,lookY:0};
-const touchDevice=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
+const touchDevice=matchMedia('(pointer: coarse)').matches;
 let lastSemanticInteraction=null;
 function createSemanticInteraction(intentName,observationName,expressionName,source,payload,schema){
  const timestamp=new Date().toISOString();
@@ -264,7 +264,7 @@ movePad.addEventListener('pointerup',e=>releaseTouchPointer('move',e));movePad.a
 lookPad.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();touchState.lookPointer=e.pointerId;touchState.lookX=e.clientX;touchState.lookY=e.clientY;captureTouch(lookPad,e)});
 lookPad.addEventListener('pointermove',e=>{if(touchState.lookPointer!==e.pointerId)return;e.preventDefault();const dx=e.clientX-touchState.lookX,dy=e.clientY-touchState.lookY;touchState.lookX=e.clientX;touchState.lookY=e.clientY;if(dx||dy)publishLookIntent(dx,dy,'touch')});
 lookPad.addEventListener('pointerup',e=>releaseTouchPointer('look',e));lookPad.addEventListener('pointercancel',e=>releaseTouchPointer('look',e));lookPad.addEventListener('lostpointercapture',e=>releaseTouchPointer('look',e));
-$('touchSprint').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();touchState.sprint=true;$('touchSprint').setAttribute('aria-pressed','true');publishMovementIntent('touch','sprint-start')});
+$('touchSprint').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();captureTouch($('touchSprint'),e);touchState.sprint=true;$('touchSprint').setAttribute('aria-pressed','true');publishMovementIntent('touch','sprint-start')});
 for(const eventName of ['pointerup','pointercancel','lostpointercapture'])$('touchSprint').addEventListener(eventName,()=>{if(!touchState.sprint)return;touchState.sprint=false;$('touchSprint').setAttribute('aria-pressed','false');publishMovementIntent('touch','sprint-stop')});
 $('touchInteract').addEventListener('click',interact);
 
