@@ -19,7 +19,8 @@ The browser adapter now separates source observation from application-owned mean
 | Browser source | Observation / expression | Semantic intent | Payload schema |
 |---|---|---|---|
 | WASD / arrows / Shift | `keyboard.axes` / `navigation.move` | `bunnies.navigation.move` | `bunnies.navigation.axes.v1` |
-| Pointer-lock mouse delta | `pointer.delta` / `navigation.look` | `bunnies.navigation.look` | `bunnies.navigation.look-delta.v1` |
+| Touch joystick / sprint | `navigation.axes` / `navigation.move` | `bunnies.navigation.move` | `bunnies.navigation.axes.v1` |
+| Pointer-lock mouse delta or touch drag | `pointer.delta` / `navigation.look` | `bunnies.navigation.look` | `bunnies.navigation.look-delta.v1` |
 
 Each interaction carries the current FSM_UserIO-shaped value fields: `Intent`, `Context`, `Observation`, `Expression`, and `Payload`. The browser host assigns a correlation ID and timestamp, records the source label as descriptive metadata, and encodes the app-owned JSON payload as base64 bytes with an explicit media type and schema label. Movement and look are separate intents; a host-lifecycle release is a zero-axis movement observation, not a fabricated game action.
 
