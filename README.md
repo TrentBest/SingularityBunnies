@@ -41,6 +41,7 @@ The current headless vertical slice provides:
 - Basic lifecycle rules: configurable energy drain, maximum age, optional interval-based reproduction during active wandering ticks (not while resting or on the recovery transition tick), and capacity limits.
 - Parent-relative newborn positioning, age-zero newborns, and explicit reproduction telemetry: attempted births, accepted births, and attempts rejected because the fixed population capacity was full.
 - Immutable per-rabbit snapshots including FSM-derived behavior (`Wandering` or `Resting`), normalized `HeadingRadians`, and `WanderLegTicksRemaining`, plus aggregate telemetry for population lifecycle, FSM callback/update count, and live FSM handle count.
+- Host-authorized rabbit-to-collectible conversion with stable provenance, active-population removal, per-process idempotency, and concurrency tests. This is a domain transition only; durable multi-host authority and Economy settlement are not implemented by this service.
 - NUnit tests for capacity, deterministic replay, reproduction, parent-relative birth placement, live FSM_API transitions and staggered cohorts, process-rate cadence, age/energy mortality, stable non-reused monotonic IDs, scenario validation, and telemetry.
 - A console benchmark with 100, 1,000, 10,000, and 100,000 rabbit checkpoints. It reports native population throughput and per-tick p50/p95/p99 latency, plus live FSM_API cohort throughput at four processing groups and process rates -1/4, callback counts, allocations, working set, and live handle counts.
 
