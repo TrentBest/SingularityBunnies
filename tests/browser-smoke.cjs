@@ -235,6 +235,71 @@ const { PNG } = require('pngjs');
     if (restoredState.population !== '36' || restoredState.action !== 'RUN STRESS TEST')
       throw new Error('Eagle restoration did not return to the initial population: ' + JSON.stringify(restoredState));
 
+    // Exercise the same semantic boundary on a coarse-pointer mobile viewport.
+    const mobilePage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true
+    });
+    const mobileErrors = [];
+    mobilePage.on('pageerror', error => mobileErrors.push(error.message));
+    await mobilePage.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 45000 });
+    await mobilePage.waitForSelector('#world canvas', { timeout: 15000 });
+    const mobileReady = await mobilePage.evaluate(() => ({
+      touchDevice: window.BunniesInputDiagnostics?.snapshot().touchDevice,
+      controlsVisible: getComputedStyle(document.querySelector('#touchControls')).display !== 'none'
+    }));
+    if (!mobileReady.touchDevice || !mobileReady.controlsVisible)
+      throw new Error('Mobile touch controls were not enabled for a coarse-pointer visitor: ' + JSON.stringify(mobileReady));
+    await mobilePage.locator('#enter').click();
+    const moveBox = await mobilePage.locator('#movePad').boundingBox();
+    await mobilePage.locator('#movePad').dispatchEvent('pointerdown', {
+      pointerId: 71, pointerType: 'touch', isPrimary: true,
+      clientX: moveBox.x + moveBox.width / 2, clientY: moveBox.y + moveBox.height / 2
+    });
+    await mobilePage.locator('#movePad').dispatchEvent('pointermove', {
+      pointerId: 71, pointerType: 'touch', isPrimary: true,
+      clientX: moveBox.x + moveBox.width / 2 + 30, clientY: moveBox.y + moveBox.height / 2 - 30
+    });
+    const mobileMove = await mobilePage.evaluate(() => window.BunniesInputDiagnostics.snapshot());
+    if (mobileMove.lastSemanticIntent !== 'bunnies.navigation.move' ||
+        mobileMove.lastSemanticSource !== 'touch' ||
+        mobileMove.playerAxes.forward <= 0 || mobileMove.playerAxes.strafe <= 0)
+      throw new Error('Touch joystick did not publish semantic movement: ' + JSON.stringify(mobileMove));
+    await mobilePage.locator('#movePad').dispatchEvent('pointerup', {
+      pointerId: 71, pointerType: 'touch', isPrimary: true
+    });
+    const mobileReleased = await mobilePage.evaluate(() => window.BunniesInputDiagnostics.snapshot());
+    if (mobileReleased.playerAxes.forward !== 0 || mobileReleased.playerAxes.strafe !== 0)
+      throw new Error('Touch joystick release did not clear movement axes: ' + JSON.stringify(mobileReleased));
+    const lookBox = await mobilePage.locator('#lookPad').boundingBox();
+    await mobilePage.locator('#lookPad').dispatchEvent('pointerdown', {
+      pointerId: 72, pointerType: 'touch', isPrimary: true,
+      clientX: lookBox.x + 20, clientY: lookBox.y + 20
+    });
+    await mobilePage.locator('#lookPad').dispatchEvent('pointermove', {
+      pointerId: 72, pointerType: 'touch', isPrimary: true,
+      clientX: lookBox.x + 50, clientY: lookBox.y + 35
+    });
+    const mobileLook = await mobilePage.evaluate(() => window.BunniesInputDiagnostics.snapshot());
+    if (mobileLook.lastSemanticIntent !== 'bunnies.navigation.look' ||
+        mobileLook.lastSemanticSource !== 'touch' || mobileLook.yaw === 0 || mobileLook.pitch === 0)
+      throw new Error('Touch look did not publish an independent semantic look intent: ' + JSON.stringify(mobileLook));
+    await mobilePage.locator('#touchSprint').dispatchEvent('pointerdown', {
+      pointerId: 73, pointerType: 'touch', isPrimary: true
+    });
+    const sprintHeld = await mobilePage.evaluate(() => window.BunniesInputDiagnostics.snapshot());
+    if (!sprintHeld.playerAxes.sprint)
+      throw new Error('Touch sprint did not enter the held state: ' + JSON.stringify(sprintHeld));
+    await mobilePage.locator('#touchSprint').dispatchEvent('pointerup', {
+      pointerId: 73, pointerType: 'touch', isPrimary: true
+    });
+    const sprintReleased = await mobilePage.evaluate(() => window.BunniesInputDiagnostics.snapshot());
+    if (sprintReleased.playerAxes.sprint)
+      throw new Error('Touch sprint did not release cleanly: ' + JSON.stringify(sprintReleased));
+    if (mobileErrors.length) throw new Error('Mobile browser page errors: ' + mobileErrors.join(' | '));
+    await mobilePage.close();
+
     const canvasShot = await page.locator('#world canvas').screenshot();
     const png = PNG.sync.read(canvasShot);
     const colors = new Set();
