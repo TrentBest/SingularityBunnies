@@ -106,6 +106,7 @@ try {
   }));
   assert.equal(evidence.webGpuAvailable, true);
   assert.match(evidence.status, /source: SingularityBunnies\.RabbitPopulation @ 240/);
+  assert.match(evidence.status, /observer: bunnies-proof-observer @ 1/, "Browser delivery must retain the Renderer observer identity and revision.");
   assert.match(evidence.status, /ordered draw calls: [1-9][0-9]*/);
   assert.match(evidence.status, /total indices: [1-9][0-9]*/);
   await writeFile(resolve(outputDirectory, "browser-proof.json"), JSON.stringify({
