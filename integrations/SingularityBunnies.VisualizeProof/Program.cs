@@ -153,6 +153,36 @@ if (!browserSubmission.Contains("\"instanceResourceId\":4", StringComparison.Ord
     !browserSubmission.Contains("\"entityId\":", StringComparison.Ordinal))
     throw new InvalidOperationException("The browser envelope must preserve instanced submission and per-rabbit identity.");
 
+using (var browserDocument = JsonDocument.Parse(browserSubmission))
+{
+    var root = browserDocument.RootElement;
+    var instanceResource = root.GetProperty("instances")
+        .EnumerateArray()
+        .Single(resource => resource.GetProperty("id").GetUInt64() == 4);
+    var identityMap = instanceResource.GetProperty("identityMap").EnumerateArray().ToArray();
+    var instanceValues = instanceResource.GetProperty("values").EnumerateArray().ToArray();
+    var instanceCommands = root.GetProperty("commands")
+        .EnumerateArray()
+        .Where(command => command.GetProperty("instanceResourceId").GetUInt64() == 4)
+        .ToArray();
+
+    if (identityMap.Length != rabbits.Length || instanceValues.Length != rabbits.Length ||
+        instanceCommands.Length != rabbits.Length)
+        throw new InvalidOperationException("The Bunnies browser submission must carry one identity per authoritative rabbit instance.");
+
+    for (var index = 0; index < rabbits.Length; index++)
+    {
+        var command = instanceCommands.Single(command =>
+            command.GetProperty("instanceCount").GetInt32() == 1 &&
+            command.GetProperty("firstInstance").GetInt32() == index);
+        var identity = identityMap[index];
+        if (identity.GetProperty("entityId").GetRawText() != command.GetProperty("entityId").GetRawText() ||
+            identity.GetProperty("partId").GetRawText() != command.GetProperty("partId").GetRawText() ||
+            identity.GetProperty("representation").GetString() != command.GetProperty("representation").GetString())
+            throw new InvalidOperationException($"Bunny instance {index} lost its authoritative entity/part/representation identity.");
+    }
+}
+
 await File.WriteAllTextAsync(browserSubmissionPath, browserSubmission);
 
 var backend = new SvgVisualizerBackend(
