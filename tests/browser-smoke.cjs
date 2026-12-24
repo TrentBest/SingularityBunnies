@@ -186,15 +186,19 @@ const { PNG } = require('pngjs');
     await page.locator('#pauseSimulation').click();
     if ((await page.locator('#pauseSimulation').textContent()) !== 'RESUME')
       throw new Error('Pause control did not enter the paused state');
-    // Let any animation frame already in flight finish before establishing the
-    // paused baseline; the pause click can race one final simulation tick.
+    // Read the simulation's authoritative snapshot, not the HUD text: the
+    // HUD is intentionally throttled and may publish its last pre-pause tick
+    // for several animation frames after the simulation has already stopped.
     await page.evaluate(() => new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const tickAfterPauseSettled = await page.locator('#tick').textContent();
+    const pausedBaseline = await page.evaluate(() => window.BunniesSimulation?.getSnapshot());
+    if (!pausedBaseline?.paused)
+      throw new Error('Simulation snapshot did not report the globally paused state: ' + JSON.stringify(pausedBaseline));
     await page.waitForTimeout(650);
-    const tickWhilePaused = await page.locator('#tick').textContent();
-    if (tickWhilePaused !== tickAfterPauseSettled)
-      throw new Error('Simulation tick advanced while globally paused: ' + tickAfterPauseSettled + ' -> ' + tickWhilePaused);
+    const pausedSnapshot = await page.evaluate(() => window.BunniesSimulation?.getSnapshot());
+    if (!pausedSnapshot?.paused || pausedSnapshot.tick !== pausedBaseline.tick)
+      throw new Error('Simulation tick advanced while globally paused: ' +
+        pausedBaseline?.tick + ' -> ' + pausedSnapshot?.tick);
     await page.locator('#pauseSimulation').click();
     if ((await page.locator('#pauseSimulation').textContent()) !== 'PAUSE')
       throw new Error('Resume control did not restore simulation updates');
