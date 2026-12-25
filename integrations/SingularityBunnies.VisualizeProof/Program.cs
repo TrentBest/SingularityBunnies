@@ -198,6 +198,112 @@ await using (var visualizer = new Visualizer(backend, catalog))
             $"Visualize submitted {result.SubmittedDrawCount} rabbit draws for {rabbits.Length} authoritative snapshots.");
 }
 
+// Advance the same authoritative population once more. This is a distinct
+// immutable source snapshot, not a duplicated envelope with edited metadata.
+population.Advance(1);
+var nextStatistics = population.CaptureStatistics();
+var nextRabbits = population.CaptureSnapshot();
+if (nextStatistics.Tick <= statistics.Tick ||
+    nextStatistics.Count != nextRabbits.Length ||
+    nextStatistics.Tick != population.Tick)
+    throw new InvalidOperationException("The successive native population snapshot is not monotonic or internally consistent.");
+
+var nextObservations = observationPolicy.Capture(nextRabbits, observerX: 0d, observerY: 0d);
+var nextCommands = new List<RenderDrawCommand>(nextObservations.Length);
+foreach (var observation in nextObservations)
+{
+    var rabbit = observation.Rabbit;
+    var material = rabbit.Behavior == RabbitBehavior.Resting
+        ? restingMaterialId
+        : wanderingMaterialId;
+    var transform =
+        Matrix4x4.CreateScale(0.72f) *
+        Matrix4x4.CreateRotationZ((float)rabbit.HeadingRadians) *
+        Matrix4x4.CreateTranslation((float)rabbit.X, (float)rabbit.Y, 0f);
+    nextCommands.Add(new RenderDrawCommand(
+        geometryId,
+        material,
+        transform,
+        indexCount: rabbitGeometry.Indices.Count,
+        firstIndex: 0,
+        baseVertex: 0,
+        observation.Representation,
+        entity: new RenderEntityId((ulong)rabbit.Id)));
+}
+
+var nextSourceRevisionId = $"seed-{seed:X}-tick-{nextStatistics.Tick}";
+var nextRendererFrame = new RenderFrame(
+    view,
+    nextCommands,
+    sourceId: "SingularityBunnies.RabbitPopulation",
+    sourceRevision: nextStatistics.Tick,
+    imageCompositions: Array.Empty<RenderImageComposition>(),
+    observerId: observerId,
+    observerRevision: observerRevision,
+    coordinateFrame: coordinateFrame,
+    spatialUnit: spatialUnit,
+    sourceRevisionId: nextSourceRevisionId);
+var nextRendererVisualizerFrame = adapter.AdaptWithProvenance(nextRendererFrame);
+var nextInstancedBrowserFrame = InstancedRabbitFrame.Create(nextRendererVisualizerFrame, catalog);
+var nextBrowserSubmission = VisualizerFrameSubmissionExporter.Export(
+    nextInstancedBrowserFrame,
+    catalog,
+    new VisualizerFrameProvenance(
+        nextRendererVisualizerFrame.SourceId,
+        nextRendererVisualizerFrame.SourceRevision,
+        nextRendererVisualizerFrame.SourceRevisionId,
+        nextRendererVisualizerFrame.ObserverId,
+        nextRendererVisualizerFrame.ObserverRevision,
+        nextRendererVisualizerFrame.CoordinateFrame,
+        nextRendererVisualizerFrame.SpatialUnit));
+
+using (var firstDocument = JsonDocument.Parse(browserSubmission))
+using (var nextDocument = JsonDocument.Parse(nextBrowserSubmission))
+{
+    var firstRoot = firstDocument.RootElement;
+    var nextRoot = nextDocument.RootElement;
+    if (nextRoot.GetProperty("source").GetProperty("sourceRevision").GetInt64() <=
+        firstRoot.GetProperty("source").GetProperty("sourceRevision").GetInt64())
+        throw new InvalidOperationException("Successive browser frames must have strictly increasing source revisions.");
+    if (nextRoot.GetProperty("source").GetProperty("sourceId").GetString() !=
+        firstRoot.GetProperty("source").GetProperty("sourceId").GetString())
+        throw new InvalidOperationException("Successive browser frames must retain the same authoritative source identity.");
+
+    var firstMap = firstRoot.GetProperty("instances").EnumerateArray()
+        .Single(resource => resource.GetProperty("id").GetUInt64() == 4)
+        .GetProperty("identityMap").EnumerateArray().ToArray();
+    var nextMap = nextRoot.GetProperty("instances").EnumerateArray()
+        .Single(resource => resource.GetProperty("id").GetUInt64() == 4)
+        .GetProperty("identityMap").EnumerateArray().ToArray();
+    static string IdentityKey(JsonElement identity) =>
+        identity.GetProperty("entityId").GetRawText() + "|" +
+        identity.GetProperty("partId").GetRawText() + "|" +
+        identity.GetProperty("representation").GetString();
+    var nextKeys = nextMap.Select(IdentityKey).ToHashSet(StringComparer.Ordinal);
+    var stableIdentityCount = firstMap.Count(identity => nextKeys.Contains(IdentityKey(identity)));
+    if (stableIdentityCount < founders)
+        throw new InvalidOperationException(
+            $"Only {stableIdentityCount} of {founders} founder rabbit identities persisted across successive native frames.");
+}
+
+var nextBrowserSubmissionPath = Path.Combine(
+    outputDirectory,
+    Path.GetFileNameWithoutExtension(outputPath) + ".next.browser-submission.json");
+await File.WriteAllTextAsync(nextBrowserSubmissionPath, nextBrowserSubmission);
+
+var nextBackend = new SvgVisualizerBackend(
+    _ => { },
+    width: 1440,
+    height: 1080,
+    background: "#18271f");
+await using (var nextVisualizer = new Visualizer(nextBackend, catalog))
+{
+    var nextResult = await nextVisualizer.RenderAsync(nextRendererFrame, adapter);
+    if (nextResult.SubmittedDrawCount != nextRabbits.Length)
+        throw new InvalidOperationException(
+            $"Visualize submitted {nextResult.SubmittedDrawCount} draws for {nextRabbits.Length} successive native snapshots.");
+}
+
 var horizonCounts = observations
     .GroupBy(observation => observation.Representation.ToString())
     .OrderBy(group => group.Key, StringComparer.Ordinal)
@@ -252,6 +358,9 @@ Console.WriteLine($"VISUALIZE_BACKEND={nameof(SvgVisualizerBackend)}");
 Console.WriteLine($"VISUALIZE_SVG={outputPath}");
 Console.WriteLine($"VISUALIZE_MANIFEST={manifestPath}");
 Console.WriteLine($"VISUALIZE_BROWSER_SUBMISSION={browserSubmissionPath}");
+Console.WriteLine($"VISUALIZE_NEXT_BROWSER_SUBMISSION={nextBrowserSubmissionPath}");
+Console.WriteLine($"NEXT_NATIVE_SOURCE_REVISION={nextStatistics.Tick}");
+Console.WriteLine("SUCCESSIVE_NATIVE_SNAPSHOT_TO_RENDERER_TO_VISUALIZE=PASS");
 Console.WriteLine("NATIVE_SNAPSHOT_TO_RENDERER_TO_VISUALIZE=PASS");
 
 static VisualizerGeometry CreateRabbitSilhouette()
