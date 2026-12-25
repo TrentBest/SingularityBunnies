@@ -116,6 +116,7 @@ jobs:
           cp SingularityBunnies/artifacts/bunnies-population.json SingularityBunnies/site/native-proof.json
           mkdir -p SingularityBunnies/site/native-visualize
           cp SingularityBunnies/artifacts/bunnies-population.browser-submission.json SingularityBunnies/site/native-visualize/submission.json
+          cp SingularityBunnies/artifacts/bunnies-population.next.browser-submission.json SingularityBunnies/site/native-visualize/submission-next.json
           cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.mjs SingularityBunnies/site/native-visualize/
           cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.mjs SingularityBunnies/site/native-visualize/
           cp TheSingularityWorkshop.Visualize/samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.mjs SingularityBunnies/site/native-visualize/
@@ -195,6 +196,7 @@ jobs:
         env:
           PLAYWRIGHT_MODULE_PATH: ${{ github.workspace }}/node_modules/playwright/index.mjs
           VISUALIZER_FRAME_SUBMISSION: SingularityBunnies/artifacts/bunnies-population.browser-submission.json
+          VISUALIZER_NEXT_FRAME_SUBMISSION: SingularityBunnies/artifacts/bunnies-population.next.browser-submission.json
           VISUALIZER_BROWSER_PROOF_DIR: SingularityBunnies/artifacts/native-visualize-browser-proof
         run: node SingularityBunnies/tests/native-visualize-browser-smoke.mjs
       - name: Retain native browser WebGPU evidence
@@ -226,5 +228,7 @@ jobs:
           grep -F 'Render all commands' deployed-visualizer-frame.html
           curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/submission.json" -o deployed-native-submission.json
           grep -F '"schema":"visualize.browser-submission.v1"' deployed-native-submission.json
+          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/submission-next.json" -o deployed-native-next-submission.json
+          grep -F '"sourceRevision":241' deployed-native-next-submission.json
           curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/physics-observation.json" -o deployed-physics-observation.json
           grep -F '"modelId": "physics.radiation.gray-surface-absorption.v1"' deployed-physics-observation.json
