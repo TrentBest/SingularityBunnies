@@ -238,7 +238,19 @@ const { PNG } = require('pngjs');
       throw new Error('Stopping the stress test did not expose the restore action');
 
     await page.locator('#populationAction').click();
-    await page.waitForFunction(() => document.querySelector('#pop')?.textContent === '36' && document.querySelector('#populationAction')?.textContent === 'RUN STRESS TEST', null, { timeout: 30000 });
+    try {
+      await page.waitForFunction(() => document.querySelector('#pop')?.textContent === '36' && document.querySelector('#populationAction')?.textContent === 'RUN STRESS TEST', null, { timeout: 30000 });
+    } catch {
+      const diagnostics = await page.evaluate(() => ({
+        population: document.querySelector('#pop')?.textContent,
+        action: document.querySelector('#populationAction')?.textContent,
+        tick: document.querySelector('#tick')?.textContent,
+        births: document.querySelector('#births')?.textContent,
+        deaths: document.querySelector('#stationDeaths')?.textContent,
+        simulation: window.BunniesSimulation?.getSnapshot()
+      }));
+      throw new Error('Eagle restoration did not return to the initial population; diagnostics: ' + JSON.stringify(diagnostics));
+    }
     const restoredState = await page.evaluate(() => ({
       population: document.querySelector('#pop')?.textContent,
       action: document.querySelector('#populationAction')?.textContent
