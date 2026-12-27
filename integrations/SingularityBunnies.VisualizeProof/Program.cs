@@ -58,7 +58,14 @@ var representations = new[]
     RendererRepresentation.Semantic
 };
 var observationPolicy = new RabbitObservationPolicy(horizons, representations);
-var observations = observationPolicy.Capture(rabbits, observerX: 0d, observerY: 0d);
+var rabbitGeometry = CreateRabbitSilhouette();
+var sceneFactory = new RabbitSceneSnapshotFactory(observationPolicy, rabbitGeometry.Indices.Count);
+var sceneSnapshot = sceneFactory.Capture(
+    rabbits,
+    sourceRevision: statistics.Tick,
+    sourceRevisionId: $"seed-{seed:X}-tick-{statistics.Tick}",
+    observerX: 0d,
+    observerY: 0d);
 
 const ulong geometryIdValue = 1;
 const ulong wanderingMaterialIdValue = 2;
@@ -68,7 +75,6 @@ var wanderingMaterialId = new RenderResourceId(wanderingMaterialIdValue);
 var restingMaterialId = new RenderResourceId(restingMaterialIdValue);
 
 var catalog = new VisualizerResourceCatalog();
-var rabbitGeometry = CreateRabbitSilhouette();
 catalog.SetGeometry(new VisualizerResourceId(geometryIdValue), rabbitGeometry);
 catalog.SetMaterial(
     new VisualizerResourceId(wanderingMaterialIdValue),
@@ -77,35 +83,6 @@ catalog.SetMaterial(
     new VisualizerResourceId(restingMaterialIdValue),
     new VisualizerMaterial(1, new Vector4(0.76f, 0.66f, 0.49f, 1f)));
 
-var commands = new List<RenderDrawCommand>(observations.Length);
-foreach (var observation in observations)
-{
-    var rabbit = observation.Rabbit;
-    if (rabbit.Id <= 0)
-        throw new InvalidOperationException("Every rendered rabbit must have a stable positive domain identity.");
-    if (!double.IsFinite(rabbit.HeadingRadians) ||
-        rabbit.HeadingRadians < 0d ||
-        rabbit.HeadingRadians >= Math.PI * 2d)
-        throw new InvalidOperationException($"Rabbit {rabbit.Id} has an invalid authoritative heading.");
-
-    var material = rabbit.Behavior == RabbitBehavior.Resting
-        ? restingMaterialId
-        : wanderingMaterialId;
-    var transform =
-        Matrix4x4.CreateScale(0.72f) *
-        Matrix4x4.CreateRotationZ((float)rabbit.HeadingRadians) *
-        Matrix4x4.CreateTranslation((float)rabbit.X, (float)rabbit.Y, 0f);
-
-    commands.Add(new RenderDrawCommand(
-        geometryId,
-        material,
-        transform,
-        indexCount: rabbitGeometry.Indices.Count,
-        firstIndex: 0,
-        baseVertex: 0,
-        observation.Representation,
-        entity: new RenderEntityId((ulong)rabbit.Id)));
-}
 
 // The CPU reference scene uses the same world-plane coordinates as the simulation.
 // It is deliberately a top-down diagnostic composition, not a claim of 3D habitat rendering.
@@ -118,17 +95,20 @@ const string observerId = "bunnies-proof-observer";
 const long observerRevision = 1;
 const string coordinateFrame = "bunnies-world-xy";
 const string spatialUnit = "habitat-units";
-var rendererFrame = new RenderFrame(
+var presentationRequest = new ObserverPresentationRequest(
+    observerId,
+    sceneSnapshot.SourceId,
+    sceneSnapshot.SourceRevision,
+    sceneSnapshot.CoordinateFrame,
+    sceneSnapshot.SpatialUnit,
+    ObserverPresentationMode.NaturalOpaque,
+    PerceptionChannel.Visible);
+var presentationFrame = new ObserverPresentationFrame(
+    sceneSnapshot,
     view,
-    commands,
-    sourceId: "SingularityBunnies.RabbitPopulation",
-    sourceRevision: statistics.Tick,
-    imageCompositions: Array.Empty<RenderImageComposition>(),
-    observerId: observerId,
-    observerRevision: observerRevision,
-    coordinateFrame: coordinateFrame,
-    spatialUnit: spatialUnit,
-    sourceRevisionId: sourceRevisionId);
+    presentationRequest,
+    observerRevision);
+var rendererFrame = presentationFrame.Frame;
 
 var adapter = new RendererFrameAdapter();
 var rendererVisualizerFrame = adapter.AdaptWithProvenance(rendererFrame);
@@ -208,41 +188,27 @@ if (nextStatistics.Tick <= statistics.Tick ||
     nextStatistics.Tick != population.Tick)
     throw new InvalidOperationException("The successive native population snapshot is not monotonic or internally consistent.");
 
-var nextObservations = observationPolicy.Capture(nextRabbits, observerX: 0d, observerY: 0d);
-var nextCommands = new List<RenderDrawCommand>(nextObservations.Length);
-foreach (var observation in nextObservations)
-{
-    var rabbit = observation.Rabbit;
-    var material = rabbit.Behavior == RabbitBehavior.Resting
-        ? restingMaterialId
-        : wanderingMaterialId;
-    var transform =
-        Matrix4x4.CreateScale(0.72f) *
-        Matrix4x4.CreateRotationZ((float)rabbit.HeadingRadians) *
-        Matrix4x4.CreateTranslation((float)rabbit.X, (float)rabbit.Y, 0f);
-    nextCommands.Add(new RenderDrawCommand(
-        geometryId,
-        material,
-        transform,
-        indexCount: rabbitGeometry.Indices.Count,
-        firstIndex: 0,
-        baseVertex: 0,
-        observation.Representation,
-        entity: new RenderEntityId((ulong)rabbit.Id)));
-}
-
 var nextSourceRevisionId = $"seed-{seed:X}-tick-{nextStatistics.Tick}";
-var nextRendererFrame = new RenderFrame(
+var nextSceneSnapshot = sceneFactory.Capture(
+    nextRabbits,
+    nextStatistics.Tick,
+    nextSourceRevisionId,
+    observerX: 0d,
+    observerY: 0d);
+var nextPresentationRequest = new ObserverPresentationRequest(
+    observerId,
+    nextSceneSnapshot.SourceId,
+    nextSceneSnapshot.SourceRevision,
+    nextSceneSnapshot.CoordinateFrame,
+    nextSceneSnapshot.SpatialUnit,
+    ObserverPresentationMode.NaturalOpaque,
+    PerceptionChannel.Visible);
+var nextPresentationFrame = new ObserverPresentationFrame(
+    nextSceneSnapshot,
     view,
-    nextCommands,
-    sourceId: "SingularityBunnies.RabbitPopulation",
-    sourceRevision: nextStatistics.Tick,
-    imageCompositions: Array.Empty<RenderImageComposition>(),
-    observerId: observerId,
-    observerRevision: observerRevision,
-    coordinateFrame: coordinateFrame,
-    spatialUnit: spatialUnit,
-    sourceRevisionId: nextSourceRevisionId);
+    nextPresentationRequest,
+    observerRevision);
+var nextRendererFrame = nextPresentationFrame.Frame;
 var nextRendererVisualizerFrame = adapter.AdaptWithProvenance(nextRendererFrame);
 var nextInstancedBrowserFrame = InstancedRabbitFrame.Create(nextRendererVisualizerFrame, catalog);
 var nextBrowserSubmission = VisualizerFrameSubmissionExporter.Export(
@@ -304,8 +270,8 @@ await using (var nextVisualizer = new Visualizer(nextBackend, catalog))
             $"Visualize submitted {nextResult.SubmittedDrawCount} draws for {nextRabbits.Length} successive native snapshots.");
 }
 
-var horizonCounts = observations
-    .GroupBy(observation => observation.Representation.ToString())
+var horizonCounts = sceneSnapshot.Entities
+    .GroupBy(entity => entity.Representation.ToString())
     .OrderBy(group => group.Key, StringComparer.Ordinal)
     .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 var manifest = new
