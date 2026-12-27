@@ -16,7 +16,7 @@ function harness(frames, options = {}) {
   const deliveries = [];
   const errors = [];
   let cursor = 0;
-  let submitGate = null;
+  const submitGate = options.submitGate ?? null;
   const runtime = {
     async submit(frame) {
       if (submitGate) await submitGate;
@@ -89,19 +89,18 @@ for (const [name, frames] of [
 {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
-  const h = harness([fixture(10), fixture(11)]);
+  const h = harness([fixture(10), fixture(11)], { submitGate: gate });
   // Block the first submission to prove the stream does not schedule another
   // capture while Visualize is still consuming the previous immutable frame.
-  h.stream.stop = h.stream.stop;
   h.stream.start();
   const callback = h.callbacks.shift();
-  const originalSubmit = h.deliveries;
-  void originalSubmit;
   callback();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(h.callbacks.length, 0);
+  const stopping = h.stream.stop();
   release();
-  await h.stream.stop();
+  await stopping;
+  assert.equal(h.deliveries.length, 1);
 }
 
 {
