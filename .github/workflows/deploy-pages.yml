@@ -94,6 +94,8 @@ jobs:
             SingularityBunnies/site/native-visualize/physics-observation.json
       - name: Validate the SURPS Shop boundary
         run: node SingularityBunnies/tests/surps-shop-boundary.test.cjs
+      - name: Test native Renderer → Visualize live-frame stream
+        run: node SingularityBunnies/tests/live-frame-stream.test.mjs
       - name: Test native rabbit population and FSM_API lifecycle
         run: dotnet test SingularityBunnies/tests/SingularityBunnies.Core.Tests/SingularityBunnies.Core.Tests.csproj --configuration Release
       - name: Test Renderer observation adapter
