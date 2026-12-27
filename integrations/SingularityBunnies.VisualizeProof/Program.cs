@@ -240,8 +240,8 @@ await using (var nextVisualizer = new Visualizer(nextBackend, catalog))
             $"Visualize submitted {nextResult.SubmittedDrawCount} draws for {nextRabbits.Length} successive native snapshots.");
 }
 
-var horizonCounts = sceneSnapshot.Entities
-    .GroupBy(entity => entity.Representation.ToString())
+var horizonCounts = rendererFrame.Commands
+    .GroupBy(command => command.Representation.ToString())
     .OrderBy(group => group.Key, StringComparer.Ordinal)
     .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 var manifest = new
