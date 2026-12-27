@@ -58,7 +58,7 @@ public sealed class RabbitSceneSnapshotFactoryTests
         Assert.That(snapshot.Entities[0].SemanticRole, Is.EqualTo("rabbit.wandering"));
         Assert.That(snapshot.Entities[1].SemanticRole, Is.EqualTo("rabbit.resting"));
         Assert.That(snapshot.Entities[0].Representation, Is.EqualTo(RendererRepresentation.Interactive));
-        Assert.That(snapshot.Entities[1].Representation, Is.EqualTo(RendererRepresentation.Aggregate));
+        Assert.That(snapshot.Entities[1].Representation, Is.EqualTo(RendererRepresentation.Distant));
         Assert.That(snapshot.Resources, Has.Count.EqualTo(3));
         Assert.That(snapshot.Resources.All(resource => resource.SourceRevision == 240), Is.True);
         Assert.That(snapshot.Entities[0].IndexCount, Is.EqualTo(36));
