@@ -6,8 +6,9 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <PropertyGroup>
-    <!-- Prefer the current Workshop Renderer source in a composed workspace; retain the approved package fallback for standalone core CI. -->
-    <WorkshopRendererProjectPath Condition="Exists('$(MSBuildThisFileDirectory)../../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj')">$(MSBuildThisFileDirectory)../../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj</WorkshopRendererProjectPath>
+    <!-- Prefer the sibling Workshop source in a composed workspace; retain the approved package fallback for standalone builds. -->
+    <WorkshopRendererProjectPath Condition="'$(GITHUB_WORKSPACE)' != '' and Exists('$(GITHUB_WORKSPACE)/TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj')">$(GITHUB_WORKSPACE)/TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj</WorkshopRendererProjectPath>
+    <WorkshopRendererProjectPath Condition="'$(WorkshopRendererProjectPath)' == '' and Exists('$(MSBuildThisFileDirectory)../../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj')">$(MSBuildThisFileDirectory)../../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj</WorkshopRendererProjectPath>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/SingularityBunnies.Core/SingularityBunnies.Core.csproj" />
