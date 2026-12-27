@@ -17,6 +17,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Checkout Workshop Renderer source
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Renderer
+          ref: development
+          path: TheSingularityWorkshop.Renderer
+          submodules: recursive
       - uses: actions/setup-node@v4
         with:
           node-version: 22
