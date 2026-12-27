@@ -60,10 +60,11 @@ var representations = new[]
 var observationPolicy = new RabbitObservationPolicy(horizons, representations);
 var rabbitGeometry = CreateRabbitSilhouette();
 var sceneFactory = new RabbitSceneSnapshotFactory(observationPolicy, rabbitGeometry.Indices.Count);
+var sourceRevisionId = $"seed-{seed:X}-tick-{statistics.Tick}";
 var sceneSnapshot = sceneFactory.Capture(
     rabbits,
     sourceRevision: statistics.Tick,
-    sourceRevisionId: $"seed-{seed:X}-tick-{statistics.Tick}",
+    sourceRevisionId: sourceRevisionId,
     observerX: 0d,
     observerY: 0d);
 
@@ -90,25 +91,15 @@ var observerPosition = new Vector3(0f, 0f, 50f);
 var viewMatrix = Matrix4x4.CreateLookAt(observerPosition, Vector3.Zero, Vector3.UnitY);
 var projection = Matrix4x4.CreatePerspectiveFieldOfView(0.8f, 16f / 9f, 0.1f, 100f);
 var view = new RenderView(observerPosition, viewMatrix, projection);
-var sourceRevisionId = $"seed-{seed:X}-tick-{statistics.Tick}";
 const string observerId = "bunnies-proof-observer";
 const long observerRevision = 1;
-const string coordinateFrame = "bunnies-world-xy";
-const string spatialUnit = "habitat-units";
-var presentationRequest = new ObserverPresentationRequest(
-    observerId,
-    sceneSnapshot.SourceId,
-    sceneSnapshot.SourceRevision,
-    sceneSnapshot.CoordinateFrame,
-    sceneSnapshot.SpatialUnit,
-    ObserverPresentationMode.NaturalOpaque,
-    PerceptionChannel.Visible);
-var presentationFrame = new ObserverPresentationFrame(
-    sceneSnapshot,
+var frameProducer = new RabbitRendererFrameProducer(sceneFactory, observerId);
+var rendererFrame = frameProducer.Capture(
+    rabbits,
+    statistics.Tick,
+    sourceRevisionId,
     view,
-    presentationRequest,
-    observerRevision);
-var rendererFrame = presentationFrame.Frame;
+    observerRevision).Frame;
 
 var adapter = new RendererFrameAdapter();
 var rendererVisualizerFrame = adapter.AdaptWithProvenance(rendererFrame);
@@ -195,20 +186,12 @@ var nextSceneSnapshot = sceneFactory.Capture(
     nextSourceRevisionId,
     observerX: 0d,
     observerY: 0d);
-var nextPresentationRequest = new ObserverPresentationRequest(
-    observerId,
-    nextSceneSnapshot.SourceId,
-    nextSceneSnapshot.SourceRevision,
-    nextSceneSnapshot.CoordinateFrame,
-    nextSceneSnapshot.SpatialUnit,
-    ObserverPresentationMode.NaturalOpaque,
-    PerceptionChannel.Visible);
-var nextPresentationFrame = new ObserverPresentationFrame(
-    nextSceneSnapshot,
+var nextRendererFrame = frameProducer.Capture(
+    nextRabbits,
+    nextStatistics.Tick,
+    nextSourceRevisionId,
     view,
-    nextPresentationRequest,
-    observerRevision);
-var nextRendererFrame = nextPresentationFrame.Frame;
+    observerRevision).Frame;
 var nextRendererVisualizerFrame = adapter.AdaptWithProvenance(nextRendererFrame);
 var nextInstancedBrowserFrame = InstancedRabbitFrame.Create(nextRendererVisualizerFrame, catalog);
 var nextBrowserSubmission = VisualizerFrameSubmissionExporter.Export(
