@@ -5,12 +5,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WorkshopWorkspace Condition="'$(GITHUB_WORKSPACE)' != ''">$(GITHUB_WORKSPACE)</WorkshopWorkspace>
+    <WorkshopWorkspace Condition="'$(WorkshopWorkspace)' == ''">$(MSBuildThisFileDirectory)../../../</WorkshopWorkspace>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/SingularityBunnies.Core/SingularityBunnies.Core.csproj" />
     <ProjectReference Include="../SingularityBunnies.RendererAdapter/SingularityBunnies.RendererAdapter.csproj" />
-    <ProjectReference Include="../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj" />
-    <ProjectReference Include="../../TheSingularityWorkshop.Visualize/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj" />
-    <ProjectReference Include="../../../TheSingularityWorkshop.Visualize/src/GPU/TheSingularityWorkshop.Visualize.GPU.csproj" />
+    <ProjectReference Include="$(WorkshopWorkspace)/TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj" />
+    <ProjectReference Include="$(WorkshopWorkspace)/TheSingularityWorkshop.Visualize/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj" />
+    <ProjectReference Include="$(WorkshopWorkspace)/TheSingularityWorkshop.Visualize/src/GPU/TheSingularityWorkshop.Visualize.GPU.csproj" />
   </ItemGroup>
 </Project>
