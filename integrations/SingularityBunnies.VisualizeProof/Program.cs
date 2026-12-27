@@ -61,13 +61,6 @@ var observationPolicy = new RabbitObservationPolicy(horizons, representations);
 var rabbitGeometry = CreateRabbitSilhouette();
 var sceneFactory = new RabbitSceneSnapshotFactory(observationPolicy, rabbitGeometry.Indices.Count);
 var sourceRevisionId = $"seed-{seed:X}-tick-{statistics.Tick}";
-var sceneSnapshot = sceneFactory.Capture(
-    rabbits,
-    sourceRevision: statistics.Tick,
-    sourceRevisionId: sourceRevisionId,
-    observerX: 0d,
-    observerY: 0d);
-
 const ulong geometryIdValue = 1;
 const ulong wanderingMaterialIdValue = 2;
 const ulong restingMaterialIdValue = 3;
@@ -180,12 +173,6 @@ if (nextStatistics.Tick <= statistics.Tick ||
     throw new InvalidOperationException("The successive native population snapshot is not monotonic or internally consistent.");
 
 var nextSourceRevisionId = $"seed-{seed:X}-tick-{nextStatistics.Tick}";
-var nextSceneSnapshot = sceneFactory.Capture(
-    nextRabbits,
-    nextStatistics.Tick,
-    nextSourceRevisionId,
-    observerX: 0d,
-    observerY: 0d);
 var nextRendererFrame = frameProducer.Capture(
     nextRabbits,
     nextStatistics.Tick,
