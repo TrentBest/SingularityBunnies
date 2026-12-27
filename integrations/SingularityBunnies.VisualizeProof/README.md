@@ -33,6 +33,8 @@ dotnet run --project SingularityBunnies/integrations/SingularityBunnies.Visualiz
 
 The executable writes the SVG, its JSON manifest, and a sibling `.browser-submission.json` file. The Pages deployment workflow copies the browser submission and Visualize-owned browser runner into the deployed `site/native-visualize/` field station, then uses Playwright/Chromium with WebGPU enabled to load the generated native submission, execute the frame, and retain a screenshot plus machine-readable browser evidence as a workflow artifact.
 
+The Bunnies-owned `site/native-visualize/live-frame-stream.mjs` is the producer-side browser bridge contract. It pulls one immutable native Renderer submission at a time, validates stable source/observer identity and monotonic independent revisions, and applies backpressure by waiting for `runtime.submit()` before requesting the next frame. It never advances the population or invents a frame; the future .NET/WASM host must supply `captureFrame` from the authoritative native population and Renderer adapter. The stream controller is covered by Node tests for source/observer advancement, stale and duplicate rejection, token mutation, cancellation, and bounded in-flight delivery. This is a reusable continuous-delivery seam, not yet a connected native browser producer.
+
 The Visualize project uses its existing MicroBundleDomain package fallback when that sibling source checkout is absent. The Bunnies Renderer adapter prefers the sibling Renderer source when present and otherwise retains its existing approved package fallback.
 
 ## Evidence boundary
