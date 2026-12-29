@@ -208,18 +208,13 @@ jobs:
             sleep 1
           done
           node SingularityBunnies/tests/browser-smoke.cjs
-      - name: Verify native Renderer frame in browser WebGPU
+      - name: Verify native frames and live .NET WebAssembly habitat in browser WebGPU
         env:
           PLAYWRIGHT_MODULE_PATH: ${{ github.workspace }}/node_modules/playwright/index.mjs
           VISUALIZER_FRAME_SUBMISSION: SingularityBunnies/artifacts/bunnies-population.browser-submission.json
           VISUALIZER_NEXT_FRAME_SUBMISSION: SingularityBunnies/artifacts/bunnies-population.next.browser-submission.json
           VISUALIZER_BROWSER_PROOF_DIR: SingularityBunnies/artifacts/native-visualize-browser-proof
         run: node SingularityBunnies/tests/native-visualize-browser-smoke.mjs
-      - name: Verify live .NET WebAssembly → Renderer → Visualize habitat
-        env:
-          PLAYWRIGHT_MODULE_PATH: ${{ github.workspace }}/node_modules/playwright/index.mjs
-          WASM_HABITAT_PROOF_DIR: SingularityBunnies/artifacts/native-wasm-habitat-proof
-        run: node SingularityBunnies/tests/native-wasm-habitat-smoke.mjs
       - name: Retain native browser WebGPU evidence
         uses: actions/upload-artifact@v4
         with:
