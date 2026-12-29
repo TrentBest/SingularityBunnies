@@ -151,6 +151,20 @@ jobs:
               raise SystemExit("Visualize browser host panel anchor was not found")
           page.write_text(source.replace(anchor, note + anchor, 1), encoding="utf-8")
           PY
+      - name: Install .NET WebAssembly build tools
+        run: dotnet workload install wasm-tools
+      - name: Publish the authoritative Bunnies WebAssembly frame producer
+        run: |
+          set -euo pipefail
+          mkdir -p SingularityBunnies/site/native-visualize/wasm
+          dotnet publish \
+            SingularityBunnies/integrations/SingularityBunnies.BrowserWasm/SingularityBunnies.BrowserWasm.csproj \
+            --configuration Release \
+            --output SingularityBunnies/site/native-visualize/wasm \
+            -p:BuildInParallel=false
+          test -s SingularityBunnies/site/native-visualize/wasm/main.mjs
+          test -s SingularityBunnies/site/native-visualize/wasm/_framework/dotnet.js
+          find SingularityBunnies/site/native-visualize/wasm -name '*.wasm' -type f -size +0c -print -quit | grep -q .
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Validate exhibit module bootstrap
@@ -201,6 +215,11 @@ jobs:
           VISUALIZER_NEXT_FRAME_SUBMISSION: SingularityBunnies/artifacts/bunnies-population.next.browser-submission.json
           VISUALIZER_BROWSER_PROOF_DIR: SingularityBunnies/artifacts/native-visualize-browser-proof
         run: node SingularityBunnies/tests/native-visualize-browser-smoke.mjs
+      - name: Verify live .NET WebAssembly → Renderer → Visualize habitat
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ github.workspace }}/node_modules/playwright/index.mjs
+          WASM_HABITAT_PROOF_DIR: SingularityBunnies/artifacts/native-wasm-habitat-proof
+        run: node SingularityBunnies/tests/native-wasm-habitat-smoke.mjs
       - name: Retain native browser WebGPU evidence
         uses: actions/upload-artifact@v4
         with:
@@ -233,4 +252,9 @@ jobs:
           curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/submission-next.json" -o deployed-native-next-submission.json
           grep -F '"sourceRevision":241' deployed-native-next-submission.json
           curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/physics-observation.json" -o deployed-physics-observation.json
+          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/live-habitat.html" -o deployed-live-habitat.html
+          grep -F 'authoritative Bunnies population inside .NET 10 WebAssembly' deployed-live-habitat.html
+          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/wasm/main.mjs" -o deployed-wasm-main.mjs
+          grep -F 'createBunniesVisualizeFrameStream' deployed-wasm-main.mjs
+          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/wasm/_framework/dotnet.js" -o deployed-dotnet.js
           grep -F '"modelId": "physics.radiation.gray-surface-absorption.v1"' deployed-physics-observation.json
