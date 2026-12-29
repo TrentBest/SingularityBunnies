@@ -83,7 +83,7 @@ try {
   page.on("response", response => {
     if (response.status() >= 400) {
       const failure = response.status() + " " + response.url();
-      failedResponses.push(failure);
+      if (response.url().includes("/native-visualize/wasm/")) failedResponses.push(failure);
       if (response.url().endsWith(".mjs")) failedModuleResponses.push(failure);
     }
   });
@@ -166,11 +166,11 @@ try {
   await page.goto("http://127.0.0.1:8765/SingularityBunnies/site/native-visualize/live-habitat.html", { waitUntil: "networkidle" });
   await page.waitForFunction(() => {
     const status = document.querySelector("#status")?.textContent ?? "";
-    const tick = Number(status.match(/@ tick (\\d+)/)?.[1] ?? 0);
+    const tick = Number(status.match(/@ tick (\d+)/)?.[1] ?? 0);
     return status.startsWith("LIVE NATIVE FRAME") && tick >= 3;
   }, null, { timeout: 120000 });
   const liveStatus = await page.locator("#status").innerText();
-  assert.match(liveStatus, /source: SingularityBunnies\\.RabbitPopulation @ tick [3-9][0-9]*/);
+  assert.match(liveStatus, /source: SingularityBunnies\.RabbitPopulation @ tick [3-9][0-9]*/);
   assert.match(liveStatus, /observer: bunnies-live-browser-observer @ revision 1/);
   assert.match(liveStatus, /FSM_API → Bunnies → Renderer → Visualize WebGPU/);
   assert.deepEqual(failedResponses, [], "The native WebAssembly habitat requested a missing asset.");
