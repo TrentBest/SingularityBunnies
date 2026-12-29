@@ -267,7 +267,27 @@ const { PNG } = require('pngjs');
     const mobileErrors = [];
     mobilePage.on('pageerror', error => mobileErrors.push(error.message));
     await mobilePage.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 45000 });
-    await mobilePage.waitForSelector('#world canvas', { timeout: 15000 });
+    try {
+      await mobilePage.waitForSelector('#world canvas', { timeout: 15000 });
+    } catch (error) {
+      const diagnostics = await mobilePage.evaluate(() => ({
+        readyState: document.readyState,
+        worldChildren: [...(document.querySelector('#world')?.children ?? [])].map(node => ({
+          tag: node.tagName,
+          className: node.className,
+          width: node.width,
+          height: node.height,
+          display: getComputedStyle(node).display,
+          visibility: getComputedStyle(node).visibility
+        })),
+        touchControlsDisplay: getComputedStyle(document.querySelector('#touchControls')).display,
+        inputDiagnosticsAvailable: !!window.BunniesInputDiagnostics,
+        inputDiagnostics: window.BunniesInputDiagnostics?.snapshot(),
+        moduleScripts: [...document.querySelectorAll('script[type="module"]')].map(node => node.src || 'inline')
+      }));
+      throw new Error('Mobile field-station renderer/input bootstrap did not expose its canvas; ' +
+        JSON.stringify({ diagnostics, pageErrors: mobileErrors, waitError: error.message }));
+    }
     const mobileReady = await mobilePage.evaluate(() => ({
       touchDevice: window.BunniesInputDiagnostics?.snapshot().touchDevice,
       controlsVisible: getComputedStyle(document.querySelector('#touchControls')).display !== 'none'
