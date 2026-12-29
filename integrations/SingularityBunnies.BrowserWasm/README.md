@@ -25,7 +25,7 @@ dotnet publish integrations/SingularityBunnies.BrowserWasm/SingularityBunnies.Br
 
 The Pages workflow checks out the sibling Renderer and Visualize sources plus FSM_API, ProtocolAi, and MicroBundleDomain, publishes the WebAssembly runtime into `site/native-visualize/wasm`, and runs a Chromium/WebGPU smoke test before deployment.
 
-Open `site/native-visualize/live-habitat.html` locally through an HTTP server or visit the published Pages exhibit.
+Publish output is served from `site/native-visualize/wasm/wwwroot/`; the host module is copied there alongside `_framework`. Open `site/native-visualize/live-habitat.html` locally through an HTTP server or visit the published Pages exhibit.
 
 ## Current boundary
 
