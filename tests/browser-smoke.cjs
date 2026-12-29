@@ -272,14 +272,28 @@ const { PNG } = require('pngjs');
     } catch (error) {
       const diagnostics = await mobilePage.evaluate(() => ({
         readyState: document.readyState,
-        worldChildren: [...(document.querySelector('#world')?.children ?? [])].map(node => ({
-          tag: node.tagName,
-          className: node.className,
-          width: node.width,
-          height: node.height,
-          display: getComputedStyle(node).display,
-          visibility: getComputedStyle(node).visibility
-        })),
+        worldRect: (() => {
+          const rect = document.querySelector('#world')?.getBoundingClientRect();
+          return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+        })(),
+        worldChildren: [...(document.querySelector('#world')?.children ?? [])].map(node => {
+          const rect = node.getBoundingClientRect();
+          const style = getComputedStyle(node);
+          return {
+            tag: node.tagName,
+            className: node.className,
+            width: node.width,
+            height: node.height,
+            clientWidth: node.clientWidth,
+            clientHeight: node.clientHeight,
+            rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+            display: style.display,
+            visibility: style.visibility,
+            opacity: style.opacity,
+            position: style.position,
+            offsetParent: node.offsetParent?.id ?? node.offsetParent?.tagName ?? null
+          };
+        }),
         touchControlsDisplay: getComputedStyle(document.querySelector('#touchControls')).display,
         inputDiagnosticsAvailable: !!window.BunniesInputDiagnostics,
         inputDiagnostics: window.BunniesInputDiagnostics?.snapshot(),
