@@ -3,6 +3,7 @@ using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using SingularityBunnies.Core;
 using SingularityBunnies.RendererAdapter;
+using SingularityBunnies.VisualizeProof;
 using TheSingularityWorkshop.Renderer;
 using TheSingularityWorkshop.Renderer.VisualizeAdapter;
 using TheSingularityWorkshop.Visualize;
@@ -19,13 +20,11 @@ public static partial class RabbitBrowserExports
 {
     private static RabbitPopulation? _population;
     private static RabbitRendererFrameProducer? _frameProducer;
-    private static RabbitSceneSnapshotFactory? _sceneFactory;
     private static VisualizerResourceCatalog? _catalog;
     private static RendererFrameAdapter? _visualizeAdapter;
-    private static long _captureCount;
 
     [JSExport]
-    public static string Initialize(int capacity, int founders, long seed, double habitatRadius)
+    public static string Initialize(int capacity, int founders, int seed, double habitatRadius)
     {
         if (capacity <= 0 || founders <= 0 || founders > capacity)
             throw new ArgumentOutOfRangeException(nameof(founders), "Founders must be positive and not exceed population capacity.");
@@ -34,7 +33,7 @@ public static partial class RabbitBrowserExports
 
         var scenario = new PopulationScenario(
             capacity: capacity,
-            seed: unchecked((ulong)seed),
+            seed: unchecked((ulong)(uint)seed),
             energyDrainPerTick: 0.0001f,
             movementDistancePerTick: 0.05d,
             minimumWanderLegTicks: 36,
@@ -69,13 +68,12 @@ public static partial class RabbitBrowserExports
             new VisualizerMaterial(1, new Vector4(0.76f, 0.66f, 0.49f, 1f)));
 
         _population = population;
-        _sceneFactory = new RabbitSceneSnapshotFactory(
+        var sceneFactory = new RabbitSceneSnapshotFactory(
             new RabbitObservationPolicy(horizons, representations),
             geometry.Indices.Count);
-        _frameProducer = new RabbitRendererFrameProducer(_sceneFactory, "bunnies-live-browser-observer");
+        _frameProducer = new RabbitRendererFrameProducer(sceneFactory, "bunnies-live-browser-observer");
         _catalog = catalog;
         _visualizeAdapter = new RendererFrameAdapter();
-        _captureCount = 0;
 
         return $$"""{"status":"ready","sourceId":"SingularityBunnies.RabbitPopulation","founders":{{founders}},"capacity":{{capacity}},"seed":{{seed}}}""";
     }
@@ -89,7 +87,7 @@ public static partial class RabbitBrowserExports
         float targetX,
         float targetY,
         float targetZ,
-        long observerRevision)
+        int observerRevision)
     {
         var population = _population ?? throw new InvalidOperationException("Initialize the browser population before capturing frames.");
         var producer = _frameProducer ?? throw new InvalidOperationException("The Renderer frame producer is not initialized.");
@@ -124,8 +122,6 @@ public static partial class RabbitBrowserExports
             visualizerFrame.CoordinateFrame,
             visualizerFrame.SpatialUnit);
         var submission = VisualizerFrameSubmissionExporter.Export(instancedFrame, catalog, provenance);
-        _captureCount++;
-
         return submission;
     }
 
@@ -185,7 +181,7 @@ public static partial class RabbitBrowserExports
     }
 
     private static void AddVertex(List<VisualizerVertex> vertices, Vector2 position) =>
-        vertices.Add(new VisualizerVertex(position: new Vector3(position, 0f), normal: Vector3.UnitZ, uv: Vector2.Zero, color: Vector4.One));
+        vertices.Add(new VisualizerVertex(new Vector3(position, 0f), Vector3.UnitZ, Vector2.Zero, Vector4.One));
 }
 
 internal static class Program
