@@ -38,7 +38,8 @@ internal static class InstancedRabbitFrame
                 instanceCount: 1,
                 firstInstance: index,
                 entity: command.Entity,
-                partId: command.PartId);
+                partId: command.PartId,
+                semanticRole: command.SemanticRole);
         }
 
         if (instances.Length > 0)
