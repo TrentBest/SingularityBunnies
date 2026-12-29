@@ -173,7 +173,7 @@ try {
   try {
     await page.waitForFunction(() => {
     const status = document.querySelector("#status")?.textContent ?? "";
-    const tick = Number(status.match(/@ tick (\\d+)/)?.[1] ?? 0);
+    const tick = Number(status.match(/@ tick (\d+)/)?.[1] ?? 0);
     return (status.startsWith("LIVE NATIVE FRAME") && tick >= 3) ||
       status.startsWith("Native WebAssembly host failed:") ||
       status.startsWith("Native frame stream stopped:") ||
@@ -182,10 +182,10 @@ try {
   } catch (error) {
     const diagnostic = await page.locator("#status").innerText().catch(() => "<status unavailable>");
     throw new Error("Live WebAssembly frame delivery timed out. Last status: " + diagnostic +
-      "\\nPage errors: " + JSON.stringify(pageErrors) +
-      "\\nConsole errors: " + JSON.stringify(consoleMessages) +
-      "\\nFailed asset responses: " + JSON.stringify(failedResponses) +
-      "\\nOriginal wait failure: " + error.message);
+      "\nPage errors: " + JSON.stringify(pageErrors) +
+      "\nConsole errors: " + JSON.stringify(consoleMessages) +
+      "\nFailed asset responses: " + JSON.stringify(failedResponses) +
+      "\nOriginal wait failure: " + error.message);
   }
   const liveStatus = await page.locator("#status").innerText();
   assert.ok(liveStatus.startsWith("LIVE NATIVE FRAME"), "Native browser host did not deliver a live frame: " + liveStatus);
