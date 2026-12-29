@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110d">
+<title>SingularityBunnies — Native Live Habitat</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;background:#07110d;color:#e5f1e8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 35%,#1a3828 0,#0a1b12 52%,#050b08 100%)}
+main{width:min(1200px,calc(100% - 32px));margin:0 auto;padding:clamp(22px,5vw,60px) 0}
+.kicker{color:#9bc9a8;font:12px ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:clamp(30px,5vw,58px);font-weight:500;letter-spacing:.025em;margin:10px 0}
+p{max-width:76ch;color:#b7cdbd}
+.panel{margin-top:28px;border:1px solid #3a6349;background:#081910dd;padding:18px;box-shadow:0 24px 80px #0008}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#020704;border:1px solid #50775a}
+#status{margin-top:14px;padding:14px;border-left:2px solid #88c997;background:#0c2114;color:#d2e5d5;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.7 ui-monospace,monospace}
+a{color:#a9d9b5}
+</style>
+</head>
+<body>
+<main>
+<div class="kicker">The Singularity Workshop · Native browser habitat</div>
+<h1>The rabbits are alive.</h1>
+<p>This page runs the authoritative Bunnies population inside .NET 10 WebAssembly. Each delivered frame is captured from FSM_API-backed simulation state, selected by the native Renderer adapter, exported through Visualize's frame adapter, and submitted to the browser WebGPU runtime. JavaScript schedules and delivers frames; it does not simulate the rabbits.</p>
+<section class="panel" aria-label="Live native Bunnies habitat">
+<canvas id="surface" width="1280" height="720" aria-label="Native Bunnies habitat rendered by Visualize WebGPU"></canvas>
+<div id="status" role="status" aria-live="polite">Starting the native WebAssembly habitat…</div>
+<p><a href="./visualizer-frame.html">Open the standalone Visualize frame inspector</a> · <a href="../">Return to the field station</a></p>
+</section>
+</main>
+<script type="module" src="./wasm/main.mjs"></script>
+</body>
+</html>
