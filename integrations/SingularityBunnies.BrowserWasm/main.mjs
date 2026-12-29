@@ -1,6 +1,6 @@
 import { dotnet } from "./_framework/dotnet.js";
-import { createVisualizerBrowserRuntime } from "../browser-runtime.mjs";
-import { createBunniesVisualizeFrameStream } from "../live-frame-stream.mjs";
+import { createVisualizerBrowserRuntime } from "../../browser-runtime.mjs";
+import { createBunniesVisualizeFrameStream } from "../../live-frame-stream.mjs";
 
 const canvas = document.querySelector("#surface");
 const status = document.querySelector("#status");
