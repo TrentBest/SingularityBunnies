@@ -6,8 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Visualize v1 currently uses reflection-based System.Text.Json serialization. Preserve that serializer assembly and keep its known trim warning visible but non-fatal until Visualize supplies generated JsonTypeInfo. -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2026</WarningsNotAsErrors>
     <WasmEnableHotReload>false</WasmEnableHotReload>
     <WasmMainJSPath>main.mjs</WasmMainJSPath>
     <WorkshopWorkspace Condition="'$(GITHUB_WORKSPACE)' != ''">$(GITHUB_WORKSPACE)</WorkshopWorkspace>
