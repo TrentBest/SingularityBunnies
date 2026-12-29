@@ -140,10 +140,16 @@ using (var browserDocument = JsonDocument.Parse(browserSubmission))
             command.GetProperty("instanceCount").GetInt32() == 1 &&
             command.GetProperty("firstInstance").GetInt32() == index);
         var identity = identityMap[index];
+        var expectedSemanticRole = rabbits[index].Behavior == RabbitBehavior.Resting
+            ? "rabbit.resting"
+            : "rabbit.wandering";
         if (identity.GetProperty("entityId").GetRawText() != command.GetProperty("entityId").GetRawText() ||
             identity.GetProperty("partId").GetRawText() != command.GetProperty("partId").GetRawText() ||
-            identity.GetProperty("representation").GetString() != command.GetProperty("representation").GetString())
-            throw new InvalidOperationException($"Bunny instance {index} lost its authoritative entity/part/representation identity.");
+            identity.GetProperty("representation").GetString() != command.GetProperty("representation").GetString() ||
+            identity.GetProperty("semanticRole").GetString() != expectedSemanticRole ||
+            command.GetProperty("semanticRole").GetString() != expectedSemanticRole)
+            throw new InvalidOperationException(
+                $"Bunny instance {index} lost its authoritative entity/part/representation/semantic-role identity.");
     }
 }
 
