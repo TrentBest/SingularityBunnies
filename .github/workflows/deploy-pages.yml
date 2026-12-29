@@ -162,6 +162,9 @@ jobs:
             --configuration Release \
             --output SingularityBunnies/site/native-visualize/wasm \
             -p:BuildInParallel=false
+          echo 'Published WebAssembly file inventory:'
+          find SingularityBunnies/site/native-visualize/wasm -maxdepth 4 -type f -printf '%P %s bytes\\n' | sort | head -120
+          echo 'Checking browser host entrypoints and runtime payload…'
           test -s SingularityBunnies/site/native-visualize/wasm/main.mjs
           test -s SingularityBunnies/site/native-visualize/wasm/_framework/dotnet.js
           find SingularityBunnies/site/native-visualize/wasm -name '*.wasm' -type f -size +0c -print -quit | grep -q .
