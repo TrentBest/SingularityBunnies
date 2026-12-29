@@ -16,5 +16,6 @@
     <ProjectReference Include="../SingularityBunnies.RendererAdapter/SingularityBunnies.RendererAdapter.csproj" />
     <ProjectReference Include="$(WorkshopWorkspace)/TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj" />
     <ProjectReference Include="$(WorkshopWorkspace)/TheSingularityWorkshop.Visualize/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj" />
+    <Compile Include="../SingularityBunnies.VisualizeProof/InstancedRabbitFrame.cs" Link="InstancedRabbitFrame.cs" />
   </ItemGroup>
 </Project>
