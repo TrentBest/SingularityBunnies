@@ -22,5 +22,6 @@
     <ProjectReference Include="$(WorkshopWorkspace)/TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj" />
     <ProjectReference Include="$(WorkshopWorkspace)/TheSingularityWorkshop.Visualize/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj" />
     <Compile Include="../SingularityBunnies.VisualizeProof/InstancedRabbitFrame.cs" Link="InstancedRabbitFrame.cs" />
+    <Content Include="main.mjs" CopyToPublishDirectory="PreserveNewest" TargetPath="wwwroot/main.mjs" />
   </ItemGroup>
 </Project>
