@@ -34,7 +34,12 @@ const mimeTypes = new Map([
   [".html", "text/html; charset=utf-8"],
   [".mjs", "text/javascript; charset=utf-8"],
   [".js", "text/javascript; charset=utf-8"],
-  [".json", "application/json; charset=utf-8"]
+  [".json", "application/json; charset=utf-8"],
+  [".wasm", "application/wasm"],
+  [".dll", "application/octet-stream"],
+  [".dat", "application/octet-stream"],
+  [".blat", "application/octet-stream"],
+  [".pdb", "application/octet-stream"]
 ]);
 const server = createServer(async (request, response) => {
   try {
@@ -73,10 +78,14 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   const pageErrors = [];
   const failedModuleResponses = [];
+  const failedResponses = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("response", response => {
-    if (response.url().endsWith(".mjs") && response.status() >= 400)
-      failedModuleResponses.push(response.status() + " " + response.url());
+    if (response.status() >= 400) {
+      const failure = response.status() + " " + response.url();
+      failedResponses.push(failure);
+      if (response.url().endsWith(".mjs")) failedModuleResponses.push(failure);
+    }
   });
   await page.goto("http://127.0.0.1:8765/SingularityBunnies/site/native-visualize/visualizer-frame.html", { waitUntil: "networkidle" });
   await page.waitForFunction(() =>
@@ -151,6 +160,41 @@ try {
   console.log("BROWSER_WEBGPU_PIXEL_CAPTURE=" + screenshotPath);
   console.log("BROWSER_WEBGPU_EVIDENCE=" + resolve(outputDirectory, "browser-proof.json"));
   console.log(evidence.status);
+
+  pageErrors.length = 0;
+  failedResponses.length = 0;
+  await page.goto("http://127.0.0.1:8765/SingularityBunnies/site/native-visualize/live-habitat.html", { waitUntil: "networkidle" });
+  await page.waitForFunction(() => {
+    const status = document.querySelector("#status")?.textContent ?? "";
+    const tick = Number(status.match(/@ tick (\\d+)/)?.[1] ?? 0);
+    return status.startsWith("LIVE NATIVE FRAME") && tick >= 3;
+  }, null, { timeout: 120000 });
+  const liveStatus = await page.locator("#status").innerText();
+  assert.match(liveStatus, /source: SingularityBunnies\\.RabbitPopulation @ tick [3-9][0-9]*/);
+  assert.match(liveStatus, /observer: bunnies-live-browser-observer @ revision 1/);
+  assert.match(liveStatus, /FSM_API → Bunnies → Renderer → Visualize WebGPU/);
+  assert.deepEqual(failedResponses, [], "The native WebAssembly habitat requested a missing asset.");
+  assert.deepEqual(pageErrors, [], "The native WebAssembly habitat raised an uncaught browser error.");
+  const liveEvidence = await page.evaluate(() => ({
+    userAgent: navigator.userAgent,
+    webGpuAvailable: Boolean(navigator.gpu),
+    status: document.querySelector("#status").textContent,
+    canvasWidth: document.querySelector("#surface").width,
+    canvasHeight: document.querySelector("#surface").height
+  }));
+  assert.equal(liveEvidence.webGpuAvailable, true);
+  const liveScreenshotPath = resolve(outputDirectory, "native-wasm-live-habitat.png");
+  await page.locator("#surface").screenshot({ path: liveScreenshotPath });
+  const liveScreenshot = await stat(liveScreenshotPath);
+  assert.ok(liveScreenshot.size > 1024, "The live native habitat screenshot is unexpectedly small.");
+  await writeFile(resolve(outputDirectory, "native-wasm-habitat-proof.json"), JSON.stringify({
+    schema: "singularity-bunnies.native-wasm-habitat-proof.v1",
+    authority: ".NET 10 WebAssembly + FSM_API → Bunnies → Renderer → Visualize WebGPU",
+    screenshot: "native-wasm-live-habitat.png",
+    screenshotBytes: liveScreenshot.size,
+    ...liveEvidence
+  }, null, 2) + "\n");
+  console.log("NATIVE_WASM_LIVE_HABITAT=" + liveEvidence.status);
 } finally {
   await browser?.close();
   await new Promise(resolveClose => server.close(resolveClose));
