@@ -77,9 +77,13 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   const pageErrors = [];
+  const consoleMessages = [];
   const failedModuleResponses = [];
   const failedResponses = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") consoleMessages.push(message.text());
+  });
   page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
   page.on("requestfailed", request => { if (request.url().includes("/native-visualize/wasm/")) failedResponses.push("request failed " + request.url() + " · " + (request.failure()?.errorText ?? "unknown")); });
   page.on("response", response => {
@@ -166,14 +170,23 @@ try {
   pageErrors.length = 0;
   failedResponses.length = 0;
   await page.goto("http://127.0.0.1:8765/SingularityBunnies/site/native-visualize/live-habitat.html", { waitUntil: "networkidle" });
-  await page.waitForFunction(() => {
+  try {
+    await page.waitForFunction(() => {
     const status = document.querySelector("#status")?.textContent ?? "";
     const tick = Number(status.match(/@ tick (\\d+)/)?.[1] ?? 0);
     return (status.startsWith("LIVE NATIVE FRAME") && tick >= 3) ||
       status.startsWith("Native WebAssembly host failed:") ||
       status.startsWith("Native frame stream stopped:") ||
       status.startsWith("Visualize unavailable:");
-  }, null, { timeout: 120000 });
+    }, null, { timeout: 45000 });
+  } catch (error) {
+    const diagnostic = await page.locator("#status").innerText().catch(() => "<status unavailable>");
+    throw new Error("Live WebAssembly frame delivery timed out. Last status: " + diagnostic +
+      "\\nPage errors: " + JSON.stringify(pageErrors) +
+      "\\nConsole errors: " + JSON.stringify(consoleMessages) +
+      "\\nFailed asset responses: " + JSON.stringify(failedResponses) +
+      "\\nOriginal wait failure: " + error.message);
+  }
   const liveStatus = await page.locator("#status").innerText();
   assert.ok(liveStatus.startsWith("LIVE NATIVE FRAME"), "Native browser host did not deliver a live frame: " + liveStatus);
   assert.match(liveStatus, /source: SingularityBunnies\.RabbitPopulation @ tick [3-9][0-9]*/);
