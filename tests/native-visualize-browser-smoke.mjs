@@ -176,7 +176,6 @@ try {
   }, null, { timeout: 120000 });
   const liveStatus = await page.locator("#status").innerText();
   assert.ok(liveStatus.startsWith("LIVE NATIVE FRAME"), "Native browser host did not deliver a live frame: " + liveStatus);
-  const liveStatus = await page.locator("#status").innerText();
   assert.match(liveStatus, /source: SingularityBunnies\.RabbitPopulation @ tick [3-9][0-9]*/);
   assert.match(liveStatus, /observer: bunnies-live-browser-observer @ revision 1/);
   assert.match(liveStatus, /FSM_API → Bunnies → Renderer → Visualize WebGPU/);
