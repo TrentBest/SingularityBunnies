@@ -165,9 +165,9 @@ jobs:
           echo 'Published WebAssembly file inventory:'
           find SingularityBunnies/site/native-visualize/wasm -maxdepth 4 -type f -printf '%P %s bytes\\n' | sort | head -120
           echo 'Checking browser host entrypoints and runtime payload…'
-          test -s SingularityBunnies/site/native-visualize/wasm/main.mjs
-          test -s SingularityBunnies/site/native-visualize/wasm/_framework/dotnet.js
-          find SingularityBunnies/site/native-visualize/wasm -name '*.wasm' -type f -size +0c -print -quit | grep -q .
+          test -s SingularityBunnies/site/native-visualize/wasm/wwwroot/main.mjs
+          test -s SingularityBunnies/site/native-visualize/wasm/wwwroot/_framework/dotnet.js
+          find SingularityBunnies/site/native-visualize/wasm/wwwroot/_framework -name '*.wasm' -type f -size +0c -print -quit | grep -q .
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Validate exhibit module bootstrap
@@ -252,7 +252,7 @@ jobs:
           curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/physics-observation.json" -o deployed-physics-observation.json
           curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/live-habitat.html" -o deployed-live-habitat.html
           grep -F 'authoritative Bunnies population inside .NET 10 WebAssembly' deployed-live-habitat.html
-          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/wasm/main.mjs" -o deployed-wasm-main.mjs
+          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/wasm/wwwroot/main.mjs" -o deployed-wasm-main.mjs
           grep -F 'createBunniesVisualizeFrameStream' deployed-wasm-main.mjs
-          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/wasm/_framework/dotnet.js" -o deployed-dotnet.js
+          curl --fail --location --silent --show-error "$PAGE_URL/native-visualize/wasm/wwwroot/_framework/dotnet.js" -o deployed-dotnet.js
           grep -F '"modelId": "physics.radiation.gray-surface-absorption.v1"' deployed-physics-observation.json
