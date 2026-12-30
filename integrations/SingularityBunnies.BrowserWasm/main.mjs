@@ -22,6 +22,7 @@ const camera = { x: 0, y: 0, z: 50, yaw: 0, pitch: 0 };
 const keys = new Set();
 let observerRevision = 1;
 let dragging = false;
+let activePointerId = null;
 let lastPointer = null;
 let lastCameraSignature = "";
 
@@ -64,20 +65,36 @@ window.addEventListener("keydown", event => {
   }
 });
 window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
-window.addEventListener("blur", () => keys.clear());
 canvas.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || dragging) return;
   dragging = true;
+  activePointerId = event.pointerId;
   lastPointer = { x: event.clientX, y: event.clientY };
   canvas.setPointerCapture?.(event.pointerId);
 });
 canvas.addEventListener("pointermove", event => {
-  if (!dragging || !lastPointer) return;
+  if (!dragging || event.pointerId !== activePointerId || !lastPointer) return;
   const dx = event.clientX - lastPointer.x, dy = event.clientY - lastPointer.y;
   lastPointer = { x: event.clientX, y: event.clientY };
   camera.yaw -= dx * 0.004;
   camera.pitch = Math.max(-1.15, Math.min(1.15, camera.pitch - dy * 0.004));
 });
-function endDrag() { dragging = false; lastPointer = null; }
+function endDrag() {
+  const pointerId = activePointerId;
+  activePointerId = null;
+  dragging = false;
+  lastPointer = null;
+  if (pointerId !== null && canvas.hasPointerCapture?.(pointerId))
+    canvas.releasePointerCapture(pointerId);
+}
+function clearInputSources() {
+  keys.clear();
+  endDrag();
+}
+window.addEventListener("blur", clearInputSources);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") clearInputSources();
+});
 canvas.addEventListener("pointerup", endDrag);
 canvas.addEventListener("pointercancel", endDrag);
 canvas.addEventListener("lostpointercapture", endDrag);
@@ -126,7 +143,7 @@ try {
 
 window.addEventListener("pagehide", () => {
   disposed = true;
-  keys.clear();
+  clearInputSources();
   void stream?.stop();
   void runtime.dispose();
 }, { once: true });
