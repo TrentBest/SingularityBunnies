@@ -17,8 +17,72 @@ function report(message) {
   if (status) status.textContent = message;
 }
 
+// Browser host owns camera lifecycle; .NET remains authoritative for population state.
+const camera = { x: 0, y: 0, z: 50, yaw: 0, pitch: 0 };
+const keys = new Set();
+let observerRevision = 1;
+let dragging = false;
+let lastPointer = null;
+let lastCameraSignature = "";
+
+function cameraView() {
+  const cp = Math.cos(camera.pitch);
+  const forward = { x: Math.sin(camera.yaw) * cp, y: Math.sin(camera.pitch), z: -Math.cos(camera.yaw) * cp };
+  return { x: camera.x, y: camera.y, z: camera.z,
+    targetX: camera.x + forward.x * 50,
+    targetY: camera.y + forward.y * 50,
+    targetZ: camera.z + forward.z * 50 };
+}
+
+function updateCamera() {
+  const speed = keys.has("shift") ? 0.55 : 0.22;
+  const fx = Math.sin(camera.yaw), fz = -Math.cos(camera.yaw);
+  const rx = Math.cos(camera.yaw), rz = Math.sin(camera.yaw);
+  if (keys.has("w") || keys.has("arrowup")) { camera.x += fx * speed; camera.z += fz * speed; }
+  if (keys.has("s") || keys.has("arrowdown")) { camera.x -= fx * speed; camera.z -= fz * speed; }
+  if (keys.has("d") || keys.has("arrowright")) { camera.x += rx * speed; camera.z += rz * speed; }
+  if (keys.has("a") || keys.has("arrowleft")) { camera.x -= rx * speed; camera.z -= rz * speed; }
+  if (keys.has("e")) camera.y += speed;
+  if (keys.has("q")) camera.y -= speed;
+  camera.x = Math.max(-60, Math.min(60, camera.x));
+  camera.y = Math.max(-24, Math.min(24, camera.y));
+  camera.z = Math.max(-60, Math.min(80, camera.z));
+  const view = cameraView();
+  const signature = [view.x, view.y, view.z, view.targetX, view.targetY, view.targetZ].map(v => v.toFixed(4)).join(",");
+  if (signature !== lastCameraSignature) {
+    if (lastCameraSignature) observerRevision += 1;
+    lastCameraSignature = signature;
+  }
+  return view;
+}
+
+window.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
+  if (["w","a","s","d","q","e","shift","arrowup","arrowdown","arrowleft","arrowright"].includes(key)) {
+    keys.add(key);
+    event.preventDefault();
+  }
+});
+window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+window.addEventListener("blur", () => keys.clear());
+canvas.addEventListener("pointerdown", event => {
+  dragging = true;
+  lastPointer = { x: event.clientX, y: event.clientY };
+  canvas.setPointerCapture?.(event.pointerId);
+});
+canvas.addEventListener("pointermove", event => {
+  if (!dragging || !lastPointer) return;
+  const dx = event.clientX - lastPointer.x, dy = event.clientY - lastPointer.y;
+  lastPointer = { x: event.clientX, y: event.clientY };
+  camera.yaw -= dx * 0.004;
+  camera.pitch = Math.max(-1.15, Math.min(1.15, camera.pitch - dy * 0.004));
+});
+function endDrag() { dragging = false; lastPointer = null; }
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+canvas.addEventListener("lostpointercapture", endDrag);
+
 let stream = null;
-let exports = null;
 let disposed = false;
 
 try {
@@ -26,30 +90,29 @@ try {
   const { getAssemblyExports, getConfig, runMain } = await dotnet.create();
   const config = getConfig();
   const assemblies = await getAssemblyExports(config.mainAssemblyName);
-  exports = assemblies.SingularityBunnies.BrowserWasm.RabbitBrowserExports;
+  const exports = assemblies.SingularityBunnies.BrowserWasm.RabbitBrowserExports;
   const initialized = JSON.parse(exports.Initialize(128, 72, 0xB01B1E, 14));
   report(".NET WebAssembly ready · " + initialized.founders + " authoritative rabbits · initializing Visualize WebGPU…");
   await runtime.initialize();
 
-  let observerRevision = 1;
   stream = createBunniesVisualizeFrameStream({
     runtime,
     captureFrame: () => {
       if (disposed) throw new Error("The browser host is shutting down.");
-      const json = exports.CaptureNextFrame(
-        1,
-        0, 0, 50,
-        0, 0, 0,
-        observerRevision
-      );
-      return JSON.parse(json);
+      const view = updateCamera();
+      return JSON.parse(exports.CaptureNextFrame(
+        1, view.x, view.y, view.z, view.targetX, view.targetY, view.targetZ, observerRevision
+      ));
     },
     onFrame: frame => {
+      const view = cameraView();
       report(
         "LIVE NATIVE FRAME · delivered " + frame.delivery.sequence +
         "\nsource: " + frame.sourceId + " @ tick " + frame.sourceRevision +
         "\nobserver: " + frame.observerId + " @ revision " + frame.observerRevision +
+        "\ncamera: " + view.x.toFixed(1) + ", " + view.y.toFixed(1) + ", " + view.z.toFixed(1) +
         "\nrabbits: " + frame.delivery.result.drawCalls + " ordered draw calls" +
+        "\nWASD / arrows move · Q/E vertical · Shift sprint · drag canvas to look" +
         "\nsource: .NET 10 WebAssembly + FSM_API → Bunnies → Renderer → Visualize WebGPU"
       );
     },
@@ -63,6 +126,7 @@ try {
 
 window.addEventListener("pagehide", () => {
   disposed = true;
+  keys.clear();
   void stream?.stop();
   void runtime.dispose();
 }, { once: true });
