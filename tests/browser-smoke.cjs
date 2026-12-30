@@ -268,7 +268,16 @@ const { PNG } = require('pngjs');
     mobilePage.on('pageerror', error => mobileErrors.push(error.message));
     await mobilePage.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 45000 });
     try {
-      await mobilePage.waitForSelector('#world canvas', { timeout: 15000 });
+      await mobilePage.waitForFunction(() => {
+        const canvas = document.querySelector('#world canvas');
+        if (!canvas) return false;
+        const rect = canvas.getBoundingClientRect();
+        const style = getComputedStyle(canvas);
+        return rect.width > 0 && rect.height > 0 &&
+          style.display !== 'none' && style.visibility !== 'hidden' &&
+          Number(style.opacity) > 0 &&
+          canvas.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+      }, null, { timeout: 15000 });
     } catch (error) {
       const diagnostics = await mobilePage.evaluate(() => ({
         readyState: document.readyState,
@@ -291,7 +300,25 @@ const { PNG } = require('pngjs');
             visibility: style.visibility,
             opacity: style.opacity,
             position: style.position,
-            offsetParent: node.offsetParent?.id ?? node.offsetParent?.tagName ?? null
+            offsetParent: node.offsetParent?.id ?? node.offsetParent?.tagName ?? null,
+            connected: node.isConnected,
+            checkVisibility: node.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ?? null,
+            ancestorVisibility: (() => {
+              const chain = [];
+              for (let current = node; current; current = current.parentElement) {
+                const ancestorStyle = getComputedStyle(current);
+                const ancestorRect = current.getBoundingClientRect();
+                chain.push({
+                  tag: current.tagName,
+                  id: current.id,
+                  display: ancestorStyle.display,
+                  visibility: ancestorStyle.visibility,
+                  opacity: ancestorStyle.opacity,
+                  rect: { width: ancestorRect.width, height: ancestorRect.height }
+                });
+              }
+              return chain;
+            })()
           };
         }),
         touchControlsDisplay: getComputedStyle(document.querySelector('#touchControls')).display,
