@@ -212,23 +212,23 @@ try {
   assert.ok(movedRevision > initialObserverRevision, "WASD movement must advance observer provenance.");
 
   // A lost host focus must release held movement rather than leaving a stale key active.
-  const cameraZ = status => Number(status.match(/camera: [-\\d.]+, [-\\d.]+, ([-\\d.]+)/)?.[1] ?? 50);
+  const cameraZ = status => Number(status.match(/camera: [-\d.]+, [-\d.]+, ([-\d.]+)/)?.[1] ?? 50);
   await page.keyboard.down("w");
   try {
     await page.waitForFunction(previousZ => {
       const status = document.querySelector("#status")?.textContent ?? "";
       return cameraZFromStatus(status) < previousZ - 0.05;
       function cameraZFromStatus(value) {
-        return Number(value.match(/camera: [-\\d.]+, [-\\d.]+, ([-\\d.]+)/)?.[1] ?? 50);
+        return Number(value.match(/camera: [-\d.]+, [-\d.]+, ([-\d.]+)/)?.[1] ?? 50);
       }
     }, cameraZ(movedStatus), { timeout: 10000 });
     await page.evaluate(() => window.dispatchEvent(new Event("blur")));
     const blurStatus = await page.locator("#status").innerText();
     const stoppedZ = cameraZ(blurStatus);
-    const stoppedSequence = Number(blurStatus.match(/delivered (\\d+)/)?.[1] ?? 0);
+    const stoppedSequence = Number(blurStatus.match(/delivered (\d+)/)?.[1] ?? 0);
     await page.waitForFunction(sequence => {
       const status = document.querySelector("#status")?.textContent ?? "";
-      return Number(status.match(/delivered (\\d+)/)?.[1] ?? 0) >= sequence + 3;
+      return Number(status.match(/delivered (\d+)/)?.[1] ?? 0) >= sequence + 3;
     }, stoppedSequence, { timeout: 10000 });
     const afterFocusLoss = await page.locator("#status").innerText();
     assert.ok(Math.abs(cameraZ(afterFocusLoss) - stoppedZ) < 0.0001,
