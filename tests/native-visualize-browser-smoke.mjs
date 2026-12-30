@@ -192,6 +192,38 @@ try {
   assert.match(liveStatus, /source: SingularityBunnies\.RabbitPopulation @ tick [3-9][0-9]*/);
   assert.match(liveStatus, /observer: bunnies-live-browser-observer @ revision 1/);
   assert.match(liveStatus, /FSM_API → Bunnies → Renderer → Visualize WebGPU/);
+  // Prove browser-hosted movement and look input alter the Renderer observer
+  // revision without replacing or fabricating the native source revision.
+  const initialObserverRevision = Number(liveStatus.match(/observer: bunnies-live-browser-observer @ revision (\\d+)/)?.[1] ?? 0);
+  assert.equal(initialObserverRevision, 1);
+  await page.keyboard.down("w");
+  try {
+    await page.waitForFunction(() => {
+      const status = document.querySelector("#status")?.textContent ?? "";
+      const revision = Number(status.match(/observer: bunnies-live-browser-observer @ revision (\\d+)/)?.[1] ?? 0);
+      const z = Number(status.match(/camera: [-\\d.]+, [-\\d.]+, ([-\\d.]+)/)?.[1] ?? 50);
+      return revision > 1 && z < 49.9;
+    }, null, { timeout: 10000 });
+  } finally {
+    await page.keyboard.up("w");
+  }
+  const movedStatus = await page.locator("#status").innerText();
+  const movedRevision = Number(movedStatus.match(/observer: bunnies-live-browser-observer @ revision (\\d+)/)?.[1] ?? 0);
+  assert.ok(movedRevision > initialObserverRevision, "WASD movement must advance observer provenance.");
+  const bounds = await page.locator("#surface").boundingBox();
+  assert.ok(bounds, "Native habitat canvas must be visible for pointer-look input.");
+  await page.mouse.move(bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width * 0.62, bounds.y + bounds.height * 0.5, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForFunction(revision => {
+    const status = document.querySelector("#status")?.textContent ?? "";
+    const current = Number(status.match(/observer: bunnies-live-browser-observer @ revision (\\d+)/)?.[1] ?? 0);
+    return current > revision;
+  }, movedRevision, { timeout: 10000 });
+  const interactiveStatus = await page.locator("#status").innerText();
+  assert.match(interactiveStatus, /observer: bunnies-live-browser-observer @ revision [2-9][0-9]*/);
+  assert.match(interactiveStatus, /camera:/);
   assert.deepEqual(failedResponses, [], "The native WebAssembly habitat requested a missing asset.");
   assert.deepEqual(pageErrors, [], "The native WebAssembly habitat raised an uncaught browser error.");
   const liveEvidence = await page.evaluate(() => ({
