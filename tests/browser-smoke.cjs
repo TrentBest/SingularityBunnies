@@ -277,7 +277,7 @@ const { PNG } = require('pngjs');
           style.display !== 'none' && style.visibility !== 'hidden' &&
           Number(style.opacity) > 0 &&
           canvas.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
-      }, null, { timeout: 15000 });
+      }, null, { polling: 100, timeout: 15000 });
     } catch (error) {
       const diagnostics = await mobilePage.evaluate(() => ({
         readyState: document.readyState,
