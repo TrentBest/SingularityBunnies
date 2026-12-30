@@ -194,21 +194,21 @@ try {
   assert.match(liveStatus, /FSM_API → Bunnies → Renderer → Visualize WebGPU/);
   // Prove browser-hosted movement and look input alter the Renderer observer
   // revision without replacing or fabricating the native source revision.
-  const initialObserverRevision = Number(liveStatus.match(/observer: bunnies-live-browser-observer @ revision (\\d+)/)?.[1] ?? 0);
+  const initialObserverRevision = Number(liveStatus.match(/observer: bunnies-live-browser-observer @ revision (\d+)/)?.[1] ?? 0);
   assert.equal(initialObserverRevision, 1);
   await page.keyboard.down("w");
   try {
     await page.waitForFunction(() => {
       const status = document.querySelector("#status")?.textContent ?? "";
-      const revision = Number(status.match(/observer: bunnies-live-browser-observer @ revision (\\d+)/)?.[1] ?? 0);
-      const z = Number(status.match(/camera: [-\\d.]+, [-\\d.]+, ([-\\d.]+)/)?.[1] ?? 50);
+      const revision = Number(status.match(/observer: bunnies-live-browser-observer @ revision (\d+)/)?.[1] ?? 0);
+      const z = Number(status.match(/camera: [-\d.]+, [-\d.]+, ([-\d.]+)/)?.[1] ?? 50);
       return revision > 1 && z < 49.9;
     }, null, { timeout: 10000 });
   } finally {
     await page.keyboard.up("w");
   }
   const movedStatus = await page.locator("#status").innerText();
-  const movedRevision = Number(movedStatus.match(/observer: bunnies-live-browser-observer @ revision (\\d+)/)?.[1] ?? 0);
+  const movedRevision = Number(movedStatus.match(/observer: bunnies-live-browser-observer @ revision (\d+)/)?.[1] ?? 0);
   assert.ok(movedRevision > initialObserverRevision, "WASD movement must advance observer provenance.");
   const bounds = await page.locator("#surface").boundingBox();
   assert.ok(bounds, "Native habitat canvas must be visible for pointer-look input.");
@@ -218,7 +218,7 @@ try {
   await page.mouse.up();
   await page.waitForFunction(revision => {
     const status = document.querySelector("#status")?.textContent ?? "";
-    const current = Number(status.match(/observer: bunnies-live-browser-observer @ revision (\\d+)/)?.[1] ?? 0);
+    const current = Number(status.match(/observer: bunnies-live-browser-observer @ revision (\d+)/)?.[1] ?? 0);
     return current > revision;
   }, movedRevision, { timeout: 10000 });
   const interactiveStatus = await page.locator("#status").innerText();
