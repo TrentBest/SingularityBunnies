@@ -178,7 +178,7 @@ try {
       status.startsWith("Native WebAssembly host failed:") ||
       status.startsWith("Native frame stream stopped:") ||
       status.startsWith("Visualize unavailable:");
-    }, null, { timeout: 45000 });
+    }, null, { polling: 100, timeout: 45000 });
   } catch (error) {
     const diagnostic = await page.locator("#status").innerText().catch(() => "<status unavailable>");
     throw new Error("Live WebAssembly frame delivery timed out. Last status: " + diagnostic +
