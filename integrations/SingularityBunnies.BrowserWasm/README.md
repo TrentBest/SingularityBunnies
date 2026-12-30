@@ -18,9 +18,10 @@ JavaScript owns browser scheduling, DOM status, camera/player input, and WebGPU 
 - **Q / E**: move vertically.
 - **Shift**: sprint while held.
 - **Pointer drag**: look around; pointer capture is released on up, cancel, or lost capture.
-- Losing window focus clears held movement keys.
+- Window blur and document visibility loss clear held movement and terminate active pointer-look capture.
+- Pointer-up, pointer-cancel, and lost pointer capture all terminate the active look gesture; unrelated pointer IDs cannot steer the camera.
 
-The browser smoke workflow verifies keyboard movement and pointer-look by asserting camera movement and observer revision changes in delivered native frames.
+The browser smoke workflow verifies keyboard movement, pointer-look, and that camera movement stops after focus loss by inspecting successive delivered native frames.
 
 ## Build and publish
 
