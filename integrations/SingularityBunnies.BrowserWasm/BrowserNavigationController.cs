@@ -16,7 +16,7 @@ internal sealed class BrowserNavigationController
     private readonly Dictionary<string, long> _activeSources = new(StringComparer.Ordinal);
     private readonly InteractionCapability _move = new("navigation.move", InteractionMode.Express);
     private readonly InteractionCapability _look = new("navigation.look", InteractionMode.Express);
-    private readonly InteractionCapability _speed = new("workshop.navigation.speed", InteractionMode.Express);
+    private readonly InteractionCapability _speed = new("navigation.speed", InteractionMode.Express);
     private long _nextLease;
     private bool _focused = true;
     private bool _sprinting;
@@ -53,7 +53,7 @@ internal sealed class BrowserNavigationController
 
         if (key == "shift")
         {
-            var interaction = CreateInteraction(_speed.Name, "keyboard.key-down", "navigation.sprint", "keyboard",
+            var interaction = CreateInteraction("workshop.navigation.speed", "keyboard.key-down", "navigation.sprint", "keyboard",
                 new NavigationDelta(0, 0, 0, 0, 0, 1));
             _sprinting = interaction.Intent.Name == "workshop.navigation.speed";
             return true;
@@ -71,7 +71,7 @@ internal sealed class BrowserNavigationController
         };
         var source = "keyboard:" + key;
         var lease = Acquire(source);
-        _keys[key] = (lease, CreateInteraction(_move.Name, "keyboard.key-down", "move.axis", source, delta));
+        _keys[key] = (lease, CreateInteraction("workshop.navigation.move", "keyboard.key-down", "move.axis", source, delta));
         return true;
     }
 
@@ -93,7 +93,7 @@ internal sealed class BrowserNavigationController
             || Math.Abs(deltaX) > 10000d || Math.Abs(deltaY) > 10000d)
             throw new ArgumentOutOfRangeException(nameof(deltaX), "Pointer deltas must be finite and bounded.");
 
-        var interaction = CreateInteraction(_look.Name, "pointer.relative-motion", "look.delta",
+        var interaction = CreateInteraction("workshop.navigation.look", "pointer.relative-motion", "look.delta",
             "pointer:" + pointerId, new NavigationDelta(0, 0, deltaX, deltaY, 0, 0));
         var delta = Read(interaction);
         _yaw -= (float)delta.YawDegrees * 0.004f;
