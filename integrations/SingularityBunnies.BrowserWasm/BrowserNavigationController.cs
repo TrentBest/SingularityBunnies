@@ -151,12 +151,9 @@ internal sealed class BrowserNavigationController
         }
 
         var target = new Vector3(_x, _y, _z) + forward * 50f;
-        return JsonSerializer.Serialize(new
-        {
-            x = _x, y = _y, z = _z,
-            targetX = target.X, targetY = target.Y, targetZ = target.Z,
-            observerRevision = _observerRevision
-        });
+        return JsonSerializer.Serialize(
+            new NavigationObserver(_x, _y, _z, target.X, target.Y, target.Z, _observerRevision),
+            NavigationJsonContext.Default.NavigationObserver);
     }
 
     private SemanticInteraction CreateInteraction(
@@ -172,7 +169,7 @@ internal sealed class BrowserNavigationController
             new InteractionContext(Guid.NewGuid(), ParticipantId: "bunnies-field-visitor"),
             new SemanticObservation(observation, timestamp, source, Confidence: 1d),
             new SemanticExpression(expression, timestamp, source),
-            new SemanticPayload("application/json", NavigationSchema, JsonSerializer.SerializeToUtf8Bytes(delta)));
+            new SemanticPayload("application/json", NavigationSchema, JsonSerializer.SerializeToUtf8Bytes(delta, NavigationJsonContext.Default.NavigationDelta)));
     }
 
     private static NavigationDelta Read(SemanticInteraction interaction)
@@ -181,7 +178,7 @@ internal sealed class BrowserNavigationController
             || interaction.Payload.MediaType != "application/json"
             || interaction.Payload.Schema != NavigationSchema)
             throw new InvalidOperationException("The host rejected an unknown FSM_UserIO navigation payload.");
-        var delta = JsonSerializer.Deserialize<NavigationDelta>(interaction.Payload.Data.Span)
+        var delta = JsonSerializer.Deserialize(interaction.Payload.Data.Span, NavigationJsonContext.Default.NavigationDelta)
             ?? throw new InvalidOperationException("The navigation payload was empty.");
         if (!double.IsFinite(delta.Forward) || !double.IsFinite(delta.Strafe)
             || !double.IsFinite(delta.YawDegrees) || !double.IsFinite(delta.PitchDegrees)
@@ -208,6 +205,12 @@ internal sealed class BrowserNavigationController
             _activeSources.Remove(source);
     }
 
-    private sealed record NavigationDelta(
+    internal sealed record NavigationObserver(float X, float Y, float Z, float TargetX, float TargetY, float TargetZ, int ObserverRevision);\n\n    internal sealed record NavigationDelta(
         double Forward, double Strafe, double YawDegrees, double PitchDegrees, double Vertical, double Sprint);
+}
+
+[System.Text.Json.Serialization.JsonSerializable(typeof(BrowserNavigationController.NavigationDelta))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(BrowserNavigationController.NavigationObserver))]
+internal partial class NavigationJsonContext : JsonSerializerContext
+{
 }
