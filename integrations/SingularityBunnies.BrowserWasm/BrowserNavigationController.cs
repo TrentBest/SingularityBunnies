@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Json;
 using TheSingularityWorkshop.FSM_UserIO;
 
@@ -15,7 +16,7 @@ internal sealed class BrowserNavigationController
     private readonly Dictionary<string, long> _activeSources = new(StringComparer.Ordinal);
     private readonly InteractionCapability _move = new("navigation.move", InteractionMode.Express);
     private readonly InteractionCapability _look = new("navigation.look", InteractionMode.Express);
-    private readonly InteractionCapability _speed = new("navigation.speed", InteractionMode.Express);
+    private readonly InteractionCapability _speed = new("workshop.navigation.speed", InteractionMode.Express);
     private long _nextLease;
     private bool _focused = true;
     private bool _sprinting;
