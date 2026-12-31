@@ -53,7 +53,7 @@ internal sealed class BrowserNavigationController
 
         if (key == "shift")
         {
-            var interaction = CreateInteraction("workshop.navigation.speed", "keyboard.key-down", "navigation.sprint", "keyboard",
+            var interaction = CreateInteraction("workshop." + _speed.Name, "keyboard.key-down", "navigation.sprint", "keyboard",
                 new NavigationDelta(0, 0, 0, 0, 0, 1));
             _sprinting = interaction.Intent.Name == "workshop.navigation.speed";
             return true;
@@ -71,7 +71,7 @@ internal sealed class BrowserNavigationController
         };
         var source = "keyboard:" + key;
         var lease = Acquire(source);
-        _keys[key] = (lease, CreateInteraction("workshop.navigation.move", "keyboard.key-down", "move.axis", source, delta));
+        _keys[key] = (lease, CreateInteraction("workshop." + _move.Name, "keyboard.key-down", "move.axis", source, delta));
         return true;
     }
 
@@ -93,7 +93,7 @@ internal sealed class BrowserNavigationController
             || Math.Abs(deltaX) > 10000d || Math.Abs(deltaY) > 10000d)
             throw new ArgumentOutOfRangeException(nameof(deltaX), "Pointer deltas must be finite and bounded.");
 
-        var interaction = CreateInteraction("workshop.navigation.look", "pointer.relative-motion", "look.delta",
+        var interaction = CreateInteraction("workshop." + _look.Name, "pointer.relative-motion", "look.delta",
             "pointer:" + pointerId, new NavigationDelta(0, 0, deltaX, deltaY, 0, 0));
         var delta = Read(interaction);
         _yaw -= (float)delta.YawDegrees * 0.004f;
