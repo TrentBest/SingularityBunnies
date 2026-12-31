@@ -192,6 +192,7 @@ try {
   assert.match(liveStatus, /source: SingularityBunnies\.RabbitPopulation @ tick [3-9][0-9]*/);
   assert.match(liveStatus, /observer: bunnies-live-browser-observer @ revision 1/);
   assert.match(liveStatus, /FSM_API → Bunnies → Renderer → Visualize WebGPU/);
+  assert.match(liveStatus, /FSM_UserIO semantic host/);
   // Prove browser-hosted movement and look input alter the Renderer observer
   // revision without replacing or fabricating the native source revision.
   const initialObserverRevision = Number(liveStatus.match(/observer: bunnies-live-browser-observer @ revision (\d+)/)?.[1] ?? 0);
@@ -233,6 +234,7 @@ try {
     const afterFocusLoss = await page.locator("#status").innerText();
     assert.ok(Math.abs(cameraZ(afterFocusLoss) - stoppedZ) < 0.0001,
       "Camera movement continued after host focus was lost.");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   } finally {
     await page.keyboard.up("w");
   }
