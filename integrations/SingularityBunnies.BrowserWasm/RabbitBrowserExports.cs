@@ -22,6 +22,7 @@ public static partial class RabbitBrowserExports
     private static RabbitRendererFrameProducer? _frameProducer;
     private static VisualizerResourceCatalog? _catalog;
     private static RendererFrameAdapter? _visualizeAdapter;
+    private static BrowserNavigationController? _navigation;
 
     [JSExport]
     public static string Initialize(int capacity, int founders, int seed, double habitatRadius)
@@ -74,9 +75,45 @@ public static partial class RabbitBrowserExports
         _frameProducer = new RabbitRendererFrameProducer(sceneFactory, "bunnies-live-browser-observer");
         _catalog = catalog;
         _visualizeAdapter = new RendererFrameAdapter();
+        _navigation = new BrowserNavigationController();
 
         return $$"""{"status":"ready","sourceId":"SingularityBunnies.RabbitPopulation","founders":{{founders}},"capacity":{{capacity}},"seed":{{seed}}}""";
     }
+
+    [JSExport]
+    public static bool SetKey(string key, bool pressed) =>
+        (_navigation ?? throw new InvalidOperationException("Initialize the browser host before accepting input."))
+            .SetKey(key, pressed);
+
+    [JSExport]
+    public static bool BeginPointer(string pointerId) =>
+        (_navigation ?? throw new InvalidOperationException("Initialize the browser host before accepting input."))
+            .BeginPointer(pointerId);
+
+    [JSExport]
+    public static bool ApplyPointerDelta(string pointerId, double deltaX, double deltaY) =>
+        (_navigation ?? throw new InvalidOperationException("Initialize the browser host before accepting input."))
+            .ApplyPointerDelta(pointerId, deltaX, deltaY);
+
+    [JSExport]
+    public static void EndPointer(string pointerId) =>
+        (_navigation ?? throw new InvalidOperationException("Initialize the browser host before accepting input."))
+            .EndPointer(pointerId);
+
+    [JSExport]
+    public static void ClearInputSources() =>
+        (_navigation ?? throw new InvalidOperationException("Initialize the browser host before accepting input."))
+            .ClearInputSources();
+
+    [JSExport]
+    public static void RestoreInputFocus() =>
+        (_navigation ?? throw new InvalidOperationException("Initialize the browser host before accepting input."))
+            .RestoreInputFocus();
+
+    [JSExport]
+    public static string CaptureObserver() =>
+        (_navigation ?? throw new InvalidOperationException("Initialize the browser host before accepting input."))
+            .CaptureObserver();
 
     [JSExport]
     public static string CaptureNextFrame(
