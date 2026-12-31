@@ -17,56 +17,45 @@ function report(message) {
   if (status) status.textContent = message;
 }
 
-// Browser host owns camera lifecycle; .NET remains authoritative for population state.
-const camera = { x: 0, y: 0, z: 50, yaw: 0, pitch: 0 };
-const keys = new Set();
-let observerRevision = 1;
+// The browser only acquires physical events. FSM_UserIO semantic interpretation,
+// camera authority, and observer revision remain in the .NET host.
+let hostExports = null;
+let lastObserverView = null;
 let dragging = false;
 let activePointerId = null;
 let lastPointer = null;
-let lastCameraSignature = "";
 
-function cameraView() {
-  const cp = Math.cos(camera.pitch);
-  const forward = { x: Math.sin(camera.yaw) * cp, y: Math.sin(camera.pitch), z: -Math.cos(camera.yaw) * cp };
-  return { x: camera.x, y: camera.y, z: camera.z,
-    targetX: camera.x + forward.x * 50,
-    targetY: camera.y + forward.y * 50,
-    targetZ: camera.z + forward.z * 50 };
+function endDrag() {
+  const pointerId = activePointerId;
+  activePointerId = null;
+  dragging = false;
+  lastPointer = null;
+  if (pointerId !== null) {
+    hostExports?.EndPointer(String(pointerId));
+    if (canvas.hasPointerCapture?.(pointerId))
+      canvas.releasePointerCapture(pointerId);
+  }
 }
 
-function updateCamera() {
-  const speed = keys.has("shift") ? 0.55 : 0.22;
-  const fx = Math.sin(camera.yaw), fz = -Math.cos(camera.yaw);
-  const rx = Math.cos(camera.yaw), rz = Math.sin(camera.yaw);
-  if (keys.has("w") || keys.has("arrowup")) { camera.x += fx * speed; camera.z += fz * speed; }
-  if (keys.has("s") || keys.has("arrowdown")) { camera.x -= fx * speed; camera.z -= fz * speed; }
-  if (keys.has("d") || keys.has("arrowright")) { camera.x += rx * speed; camera.z += rz * speed; }
-  if (keys.has("a") || keys.has("arrowleft")) { camera.x -= rx * speed; camera.z -= rz * speed; }
-  if (keys.has("e")) camera.y += speed;
-  if (keys.has("q")) camera.y -= speed;
-  camera.x = Math.max(-60, Math.min(60, camera.x));
-  camera.y = Math.max(-24, Math.min(24, camera.y));
-  camera.z = Math.max(-60, Math.min(80, camera.z));
-  const view = cameraView();
-  const signature = [view.x, view.y, view.z, view.targetX, view.targetY, view.targetZ].map(v => v.toFixed(4)).join(",");
-  if (signature !== lastCameraSignature) {
-    if (lastCameraSignature) observerRevision += 1;
-    lastCameraSignature = signature;
-  }
-  return view;
+function clearInputSources() {
+  hostExports?.ClearInputSources();
+  endDrag();
 }
 
 window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
-  if (["w","a","s","d","q","e","shift","arrowup","arrowdown","arrowleft","arrowright"].includes(key)) {
-    keys.add(key);
-    event.preventDefault();
-  }
+  if (hostExports?.SetKey(key, true)) event.preventDefault();
 });
-window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+window.addEventListener("keyup", event => {
+  hostExports?.SetKey(event.key.toLowerCase(), false);
+});
+window.addEventListener("blur", clearInputSources);
+window.addEventListener("focus", () => hostExports?.RestoreInputFocus());
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") clearInputSources();
+});
 canvas.addEventListener("pointerdown", event => {
-  if (event.button !== 0 || dragging) return;
+  if (event.button !== 0 || dragging || !hostExports?.BeginPointer(String(event.pointerId))) return;
   dragging = true;
   activePointerId = event.pointerId;
   lastPointer = { x: event.clientX, y: event.clientY };
@@ -74,26 +63,10 @@ canvas.addEventListener("pointerdown", event => {
 });
 canvas.addEventListener("pointermove", event => {
   if (!dragging || event.pointerId !== activePointerId || !lastPointer) return;
-  const dx = event.clientX - lastPointer.x, dy = event.clientY - lastPointer.y;
+  const dx = event.clientX - lastPointer.x;
+  const dy = event.clientY - lastPointer.y;
   lastPointer = { x: event.clientX, y: event.clientY };
-  camera.yaw -= dx * 0.004;
-  camera.pitch = Math.max(-1.15, Math.min(1.15, camera.pitch - dy * 0.004));
-});
-function endDrag() {
-  const pointerId = activePointerId;
-  activePointerId = null;
-  dragging = false;
-  lastPointer = null;
-  if (pointerId !== null && canvas.hasPointerCapture?.(pointerId))
-    canvas.releasePointerCapture(pointerId);
-}
-function clearInputSources() {
-  keys.clear();
-  endDrag();
-}
-window.addEventListener("blur", clearInputSources);
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") clearInputSources();
+  hostExports?.ApplyPointerDelta(String(event.pointerId), dx, dy);
 });
 canvas.addEventListener("pointerup", endDrag);
 canvas.addEventListener("pointercancel", endDrag);
@@ -103,26 +76,29 @@ let stream = null;
 let disposed = false;
 
 try {
-  report(".NET WebAssembly booting · loading FSM_API-backed rabbit population…");
+  report(".NET WebAssembly booting · loading FSM_UserIO and FSM_API-backed rabbit population…");
   const { getAssemblyExports, getConfig, runMain } = await dotnet.create();
   const config = getConfig();
   const assemblies = await getAssemblyExports(config.mainAssemblyName);
-  const exports = assemblies.SingularityBunnies.BrowserWasm.RabbitBrowserExports;
-  const initialized = JSON.parse(exports.Initialize(128, 72, 0xB01B1E, 14));
-  report(".NET WebAssembly ready · " + initialized.founders + " authoritative rabbits · initializing Visualize WebGPU…");
+  hostExports = assemblies.SingularityBunnies.BrowserWasm.RabbitBrowserExports;
+  const initialized = JSON.parse(hostExports.Initialize(128, 72, 0xB01B1E, 14));
+  report(".NET WebAssembly ready · " + initialized.founders + " authoritative rabbits · FSM_UserIO navigation ready · initializing Visualize WebGPU…");
   await runtime.initialize();
 
   stream = createBunniesVisualizeFrameStream({
     runtime,
     captureFrame: () => {
       if (disposed) throw new Error("The browser host is shutting down.");
-      const view = updateCamera();
-      return JSON.parse(exports.CaptureNextFrame(
-        1, view.x, view.y, view.z, view.targetX, view.targetY, view.targetZ, observerRevision
+      lastObserverView = JSON.parse(hostExports.CaptureObserver());
+      return JSON.parse(hostExports.CaptureNextFrame(
+        1,
+        lastObserverView.x, lastObserverView.y, lastObserverView.z,
+        lastObserverView.targetX, lastObserverView.targetY, lastObserverView.targetZ,
+        lastObserverView.observerRevision
       ));
     },
     onFrame: frame => {
-      const view = cameraView();
+      const view = lastObserverView;
       report(
         "LIVE NATIVE FRAME · delivered " + frame.delivery.sequence +
         "\nsource: " + frame.sourceId + " @ tick " + frame.sourceRevision +
@@ -130,7 +106,7 @@ try {
         "\ncamera: " + view.x.toFixed(1) + ", " + view.y.toFixed(1) + ", " + view.z.toFixed(1) +
         "\nrabbits: " + frame.delivery.result.drawCalls + " ordered draw calls" +
         "\nWASD / arrows move · Q/E vertical · Shift sprint · drag canvas to look" +
-        "\nsource: .NET 10 WebAssembly + FSM_API → Bunnies → Renderer → Visualize WebGPU"
+        "\ninput: FSM_UserIO semantic host · source: .NET 10 WebAssembly + FSM_API → Bunnies → Renderer → Visualize WebGPU"
       );
     },
     onError: error => report("Native frame stream stopped: " + (error?.stack ?? error?.message ?? String(error)))
