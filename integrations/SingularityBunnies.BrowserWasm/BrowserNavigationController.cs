@@ -205,7 +205,9 @@ internal sealed class BrowserNavigationController
             _activeSources.Remove(source);
     }
 
-    internal sealed record NavigationObserver(float X, float Y, float Z, float TargetX, float TargetY, float TargetZ, int ObserverRevision);\n\n    internal sealed record NavigationDelta(
+    internal sealed record NavigationObserver(float X, float Y, float Z, float TargetX, float TargetY, float TargetZ, int ObserverRevision);
+
+    internal sealed record NavigationDelta(
         double Forward, double Strafe, double YawDegrees, double PitchDegrees, double Vertical, double Sprint);
 }
 
