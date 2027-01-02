@@ -213,6 +213,6 @@ internal sealed class BrowserNavigationController
 
 [System.Text.Json.Serialization.JsonSerializable(typeof(BrowserNavigationController.NavigationDelta))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(BrowserNavigationController.NavigationObserver))]
-internal partial class NavigationJsonContext : JsonSerializerContext
+internal partial class NavigationJsonContext : System.Text.Json.Serialization.JsonSerializerContext
 {
 }
